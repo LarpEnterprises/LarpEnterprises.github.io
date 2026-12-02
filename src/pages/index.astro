@@ -1,0 +1,89 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import WordmarkHero from "../components/WordmarkHero.astro";
+import projects from "../data/projects.json";
+import stats from "../data/stats.json";
+
+const nf = new Intl.NumberFormat("en-US");
+const fmt = (n: number) => nf.format(n);
+const date = (iso?: string) =>
+  iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
+const plural = (n: number, one: string, many = one + "s") => `${fmt(n)} ${n === 1 ? one : many}`;
+
+const repos = stats.repos as Record<string, { language: string | null; pushedAt: string }>;
+const team = [...stats.members].sort((a, b) => b.commits - a.commits || a.login.localeCompare(b.login));
+const t = stats.totals;
+---
+<Base>
+  <WordmarkHero />
+
+  <!-- Projects -->
+  <section id="projects" class="scroll-mt-4 border-t border-line">
+    <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+      <h2 class="font-display text-4xl tracking-tight sm:text-5xl">Projects</h2>
+      <ul class="mt-10 border-t border-line">
+        {projects.map((p) => {
+          const r = repos[p.repo];
+          return (
+            <li>
+              <a href={`/${p.slug}/`} class="group grid gap-x-8 gap-y-2 border-b border-line py-6 transition-colors hover:bg-raised sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:px-4">
+                <span class="font-display text-3xl leading-none">{p.name}</span>
+                <span class="max-w-xl text-muted">{p.tagline}</span>
+                <span class="flex items-center gap-4 text-sm text-faint">
+                  <span>{p.status}{r?.pushedAt && ` · updated ${date(r.pushedAt)}`}</span>
+                  <Icon name="arrow-right" class="transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-fg" />
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Crew -->
+  <section id="crew" class="border-t border-line">
+    <div class="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+        <h2 class="font-display text-4xl tracking-tight sm:text-5xl">The crew</h2>
+        <p class="text-sm tabular-nums text-muted">
+          {plural(t.members, "member")}, {plural(t.commits, "commit")} and {fmt(t.lines)} lines changed so far
+        </p>
+      </div>
+
+      <ul class="mt-10 border-t border-line">
+        {team.map((m) => (
+          <li>
+            <a href={`https://github.com/${m.login}`} class="group grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-line py-4 transition-colors hover:bg-raised sm:px-4">
+              <img src={`https://github.com/${m.login}.png?size=80`} alt="" width="40" height="40" loading="lazy" class="size-10 rounded-full bg-raised-2" />
+              <span class="truncate font-medium">{m.login}</span>
+              {m.commits > 0 ? (
+                <span class="flex items-baseline gap-4 font-mono text-sm tabular-nums">
+                  <span class="text-muted">{plural(m.commits, "commit")}</span>
+                  <span class="hidden w-28 text-right sm:inline"><span class="text-add">+{fmt(m.additions)}</span> <span class="text-del">−{fmt(m.deletions)}</span></span>
+                </span>
+              ) : (
+                <span class="text-sm text-faint">No commits yet</span>
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="mt-4 text-xs text-faint">From GitHub, across every public repo. Updated {date(stats.generatedAt)}.</p>
+    </div>
+  </section>
+
+  <!-- Join -->
+  <section class="border-t border-line">
+    <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-5 py-20 sm:px-8 md:flex-row md:items-end">
+      <div>
+        <h2 class="font-display text-4xl tracking-tight sm:text-5xl">Want to build with us?</h2>
+        <p class="mt-4 max-w-md text-muted">Ideas, issues and pull requests are welcome. Pick a repo and say hi.</p>
+      </div>
+      <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85">
+        Find us on GitHub <Icon name="arrow-up-right" size={14} />
+      </a>
+    </div>
+  </section>
+</Base>

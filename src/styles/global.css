@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@theme {
+  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-raised: var(--raised);
+  --color-raised-2: var(--raised-2);
+  --color-accent: var(--accent);
+  --color-add: var(--add);
+  --color-del: var(--del);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* One warm neutral ramp (workbench paper by day, the bench at night), one accent: the orange of a warning label. */
+:root {
+  --bg: #f3f0e9;
+  --raised: #faf8f3;
+  --raised-2: #ece8df;
+  --fg: #1a1814;
+  --muted: #5c574d;
+  --faint: #8a8476;
+  --line: #1a18141a;
+  --accent: #b9400f;
+  --add: #2f7a4a;
+  --del: #a8432f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11100e;
+    --raised: #191816;
+    --raised-2: #22201d;
+    --fg: #efebe3;
+    --muted: #a49e92;
+    --faint: #767064;
+    --line: #efebe317;
+    --accent: #f27a43;
+    --add: #7fbf8e;
+    --del: #e08a74;
+    color-scheme: dark;
+  }
+}
+
+html { background: var(--bg); color: var(--fg); scrollbar-color: var(--faint) var(--bg); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: var(--accent); color: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+a { text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* The one entrance: hero content fades and rises a few pixels. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.rise { animation: rise 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }

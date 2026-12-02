@@ -1,0 +1,56 @@
+---
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import RufixPreview from "../../components/RufixPreview.astro";
+const steps = [
+  { t: "Source", d: "Pick a Windows ISO, or download one inside the app. Rufix reads the version, editions and architecture." },
+  { t: "Drive", d: "Pick the USB stick. Rufix fills in sensible defaults, like GPT and UEFI for Windows 11, and you can still change them." },
+  { t: "Make it yours", d: "Pick a preset or answer a few questions. Rufix writes the answer file onto the USB for you." },
+];
+---
+<Base title="Rufix" description="Make a bootable Windows USB that installs itself exactly the way you want, without writing any XML.">
+  <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+    <div>
+      <a href="/#projects" class="rise mb-10 inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition-colors hover:text-fg" style="--i:0">
+        <Icon name="arrow-left" size={14} /> All projects
+      </a>
+      <h1 class="rise font-display text-[clamp(4rem,11vw,6rem)] leading-[0.9] tracking-[-0.03em]" style="--i:1">Rufix</h1>
+      <p class="rise mt-6 max-w-[34rem] text-xl leading-relaxed text-muted" style="--i:2">
+        Make a bootable Windows USB that installs itself exactly the way you want, without writing any XML.
+      </p>
+      <p class="rise mt-4 text-sm text-faint" style="--i:2">In planning. There's nothing to download yet.</p>
+      <div class="rise mt-8 flex flex-wrap items-center gap-3" style="--i:3">
+        <a href="https://github.com/LarpEnterprises/rufix" class="inline-flex items-center gap-2 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85">
+          View on GitHub <Icon name="arrow-up-right" size={14} />
+        </a>
+        <a href="https://github.com/LarpEnterprises/rufix#readme" class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:text-fg">
+          Read the design brief
+        </a>
+      </div>
+    </div>
+    <div class="rise" style="--i:4"><RufixPreview /></div>
+  </section>
+
+  <section class="border-t border-line">
+    <div class="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+      <div>
+        <h2 class="font-display text-4xl tracking-tight sm:text-5xl">Three steps, then walk away</h2>
+        <p class="mt-4 max-w-md text-muted">
+          Rufix aims to do everything <a class="text-fg underline decoration-line hover:decoration-current" href="https://rufus.ie">Rufus</a> does, with the{" "}
+          <a class="text-fg underline decoration-line hover:decoration-current" href="https://schneegans.de/windows/unattend-generator/">Schneegans unattend generator</a> built in and made simple.
+        </p>
+      </div>
+      <ol class="border-t border-line">
+        {steps.map((s, i) => (
+          <li class="grid grid-cols-[2.5rem_1fr] gap-x-4 border-b border-line py-6">
+            <span class="font-mono text-sm tabular-nums text-faint">{i + 1}</span>
+            <div>
+              <h3 class="font-medium">{s.t}</h3>
+              <p class="mt-1.5 text-muted">{s.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>

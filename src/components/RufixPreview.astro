@@ -1,0 +1,49 @@
+---
+// A code-built concept of Rufix's plain-English review screen, from the design brief.
+import Icon from "./Icon.astro";
+const changes = [
+  "Skip the Windows 11 TPM, Secure Boot and RAM checks",
+  "Create a local account called “sam”, no Microsoft sign-in",
+  "Remove 14 preinstalled apps",
+  "Turn off telemetry, ads and suggestions",
+];
+---
+<figure class="w-full">
+  <div class="overflow-hidden rounded-2xl border border-line bg-raised shadow-[0_24px_48px_-24px_rgb(0_0_0/0.35)]">
+    <div class="flex items-center justify-between border-b border-line px-5 py-3">
+      <span class="text-sm font-medium">Rufix</span>
+      <span class="text-xs text-faint">Step 3 of 3 · Review</span>
+    </div>
+
+    <div class="space-y-5 p-5">
+      <dl class="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2.5 text-sm">
+        <Icon name="disc" class="text-faint" />
+        <dt class="sr-only">Source</dt>
+        <dd class="truncate font-mono text-[13px] text-muted">Win11_24H2_English_x64.iso</dd>
+        <Icon name="usb" class="text-faint" />
+        <dt class="sr-only">Drive</dt>
+        <dd class="truncate text-muted">SanDisk Ultra 32 GB (E:) · GPT, UEFI</dd>
+      </dl>
+
+      <div>
+        <p class="mb-2.5 text-sm font-medium">Preset: Clean &amp; private</p>
+        <ul class="space-y-2 text-sm text-muted">
+          {changes.map((c) => (
+            <li class="flex gap-2.5"><Icon name="check" class="mt-0.5 text-add" /><span>{c}</span></li>
+          ))}
+        </ul>
+      </div>
+
+      <p class="flex gap-2.5 rounded-xl border border-accent/30 bg-accent/8 p-3 text-sm text-fg">
+        <Icon name="triangle-alert" class="mt-0.5 text-accent" />
+        <span>Everything on <strong class="font-medium">SanDisk Ultra (E:)</strong> will be erased</span>
+      </p>
+
+      <div class="flex items-center justify-end gap-2">
+        <span class="rounded-lg px-3.5 py-2 text-sm text-muted">Back</span>
+        <span class="rounded-lg bg-fg px-3.5 py-2 text-sm font-medium text-bg">Write USB</span>
+      </div>
+    </div>
+  </div>
+  <figcaption class="mt-3 text-xs text-faint">Concept of the Rufix review screen. Nothing ships yet.</figcaption>
+</figure>
