@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "rufix",
+    "name": "Rufix",
+    "repo": "rufix",
+    "status": "Planning",
+    "tagline": "Bootable Windows USBs that set themselves up exactly how you want, without writing any XML."
+  }
+]

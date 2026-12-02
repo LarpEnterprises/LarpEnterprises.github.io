@@ -1,0 +1,48 @@
+---
+import "../styles/global.css";
+import Icon from "../components/Icon.astro";
+interface Props { title?: string; description?: string }
+const {
+  title,
+  description = "LarpEnterprises is a small crew of developers making free, open-source tools for everyday computer tasks.",
+} = Astro.props;
+const fullTitle = title ? `${title} · LarpEnterprises` : "LarpEnterprises";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23f27a43'/><text x='16' y='23' font-family='Georgia,serif' font-size='20' text-anchor='middle' fill='%2311100e'>L</text></svg>" />
+  </head>
+  <body class="min-h-dvh">
+    <header class="border-b border-line">
+      <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
+        <a href="/" class="flex items-center gap-2.5 rounded-md" aria-label="LarpEnterprises home">
+          <span class="grid size-7 place-items-center rounded-lg bg-accent font-display text-lg leading-none text-bg">L</span>
+          <span class="hidden font-medium tracking-tight min-[400px]:inline">LarpEnterprises</span>
+        </a>
+        <nav class="flex items-center gap-1 text-sm">
+          <a href="/#projects" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Projects</a>
+          <a href="/#crew" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Crew</a>
+          <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">
+            GitHub <Icon name="arrow-up-right" size={14} />
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="border-t border-line">
+      <div class="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-faint sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <p>© {new Date().getFullYear()} LarpEnterprises</p>
+        <p>Everything here is free and open source</p>
+      </div>
+    </footer>
+  </body>
+</html>

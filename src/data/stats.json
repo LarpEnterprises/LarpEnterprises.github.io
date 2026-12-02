@@ -1,0 +1,57 @@
+{
+  "generatedAt": "2026-12-02T23:33:30.589Z",
+  "totals": {
+    "members": 5,
+    "repos": 1,
+    "commits": 2,
+    "lines": 175
+  },
+  "members": [
+    {
+      "login": "20plays",
+      "commits": 2,
+      "additions": 174,
+      "deletions": 1,
+      "repos": [
+        "rufix"
+      ]
+    },
+    {
+      "login": "alpwrk",
+      "commits": 0,
+      "additions": 0,
+      "deletions": 0,
+      "repos": []
+    },
+    {
+      "login": "ArgSliver",
+      "commits": 0,
+      "additions": 0,
+      "deletions": 0,
+      "repos": []
+    },
+    {
+      "login": "piskevalee-cpu",
+      "commits": 0,
+      "additions": 0,
+      "deletions": 0,
+      "repos": []
+    },
+    {
+      "login": "wakitzinho",
+      "commits": 0,
+      "additions": 0,
+      "deletions": 0,
+      "repos": []
+    }
+  ],
+  "repos": {
+    "rufix": {
+      "description": null,
+      "language": null,
+      "stars": 3,
+      "pushedAt": "2026-12-02T22:46:39Z",
+      "url": "https://github.com/LarpEnterprises/rufix"
+    }
+  }
+}
