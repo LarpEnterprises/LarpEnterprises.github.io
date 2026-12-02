@@ -16,7 +16,7 @@ This repo will hold the LarpEnterprises website, served at **https://larpenterpr
 - [ ] **Projects.** Every public org repo with:
   - name, description, status (planning / alpha / stable)
   - language, stars, last updated
-  - links to the repo, latest release, docs and **the project's own website**
+  - links to the repo, latest release, docs and **the project's own website** (also hosted here)
 - [ ] **Home page.** One line on who we are and what we build, plus featured projects.
 
 ### Nice to have
@@ -34,21 +34,20 @@ This repo will hold the LarpEnterprises website, served at **https://larpenterpr
 
 ## Project websites
 
-Each project gets its own site, and this org site is the hub that links to all of them.
+Each project gets its own site, but **every site lives in this repo**. That keeps the project repos free of website files.
 
-GitHub Pages gives every repo a free site at a sub-path of this domain:
-
-| Site | URL | Lives in |
+| Site | URL | Source in this repo |
 |---|---|---|
-| Org hub (this repo) | `larpenterprises.github.io` | `LarpEnterprises.github.io` |
-| Rufix | `larpenterprises.github.io/rufix` | `rufix` repo (`/docs` folder or a `gh-pages` branch) |
-| Future project X | `larpenterprises.github.io/x` | `x` repo |
+| Org hub | `larpenterprises.github.io` | `/` (home page) |
+| Rufix | `larpenterprises.github.io/rufix` | `projects/rufix/` |
+| Future project X | `larpenterprises.github.io/x` | `projects/x/` |
 
-- Each project site is built and deployed from its own repo, so each team owns its own page.
-- What a project site should have: what it does, screenshots, a download button, docs/how-to, changelog, and that project's contributors.
-- **Shared look.** Keep a shared theme or template (in this repo, or a `site-template` repo) so the sites feel like one family. Every project site links back to the hub.
-- **Hub auto-discovery.** The stats Action can check each repo's Pages setting (`GET /repos/{owner}/{repo}/pages`) and link the project's site automatically.
-- **Custom domains (optional, later).** For example `rufix.app` or `rufix.larpenterprises.com`. You buy the domain and add a `CNAME`.
+- **Adding a project site:** create `projects/<name>/` here. Nothing changes in the project's own repo.
+- **What a project site should have:** what it does, screenshots, a download button, docs/how-to, changelog, and that project's contributors and stats.
+- **Shared look:** one theme and layout for every page, because it's all one site. Each project site links back to the hub.
+- **Live data:** the scheduled Action can pull each project's latest release, README or `CHANGELOG.md` through the API. Project pages stay current without copying files by hand.
+- **Don't turn on GitHub Pages in project repos.** A project repo's own Pages site would take over `larpenterprises.github.io/<repo-name>` and hide the page from this repo.
+- **Custom domains (optional, later):** a single repo can only have one custom domain. Something like `rufix.app` would need a tiny redirect repo, or a host other than GitHub Pages.
 
 ## How the stats will work (plan)
 
