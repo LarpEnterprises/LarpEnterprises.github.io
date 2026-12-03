@@ -1,7 +1,6 @@
 ---
 import "../styles/global.css";
 import Icon from "../components/Icon.astro";
-import Logo from "../components/Logo.astro";
 interface Props { title?: string; description?: string }
 const {
   title,
@@ -22,11 +21,7 @@ const fullTitle = title ? `${title} · Larp Enterprises` : "Larp Enterprises";
   </head>
   <body class="min-h-dvh">
     <header class="border-b border-line">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-        <a href="/" class="flex items-center gap-2.5 rounded-md text-fg" aria-label="Larp Enterprises home">
-          <Logo />
-          <span class="hidden font-medium tracking-tight min-[400px]:inline">Larp Enterprises</span>
-        </a>
+      <div class="mx-auto flex max-w-6xl items-center justify-end px-5 py-4 sm:px-8">
         <nav class="flex items-center gap-1 text-sm">
           <a href="/#projects" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Projects</a>
           <a href="/#crew" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Crew</a>
