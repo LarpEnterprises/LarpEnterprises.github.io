@@ -1,0 +1,67 @@
+---
+// The crew as a leaderboard: ranked by commits, with an "All time" / "Past 30 days" switch.
+import stats from "../data/stats.json";
+
+const nf = new Intl.NumberFormat("en-US");
+const fmt = (n: number) => nf.format(n);
+const plural = (n: number, one: string) => `${fmt(n)} ${n === 1 ? one : one + "s"}`;
+
+type Counts = { commits: number; additions: number; deletions: number };
+type Member = Counts & { login: string; repos: string[]; month: Counts };
+const members = stats.members as Member[];
+
+const board = (pick: (m: Member) => Counts) =>
+  members
+    .map((m) => ({ m, c: pick(m) }))
+    .sort((a, b) => b.c.commits - a.c.commits || (b.c.additions + b.c.deletions) - (a.c.additions + a.c.deletions) || a.m.login.localeCompare(b.m.login));
+
+const boards = [
+  { id: "all", label: "All time", rows: board((m) => m), empty: "No commits yet" },
+  { id: "month", label: "Past 30 days", rows: board((m) => m.month), empty: "No commits this month" },
+];
+---
+<div class="mt-10">
+  <div class="flex gap-1 text-sm" role="tablist" aria-label="Leaderboard period">
+    {boards.map((b, i) => (
+      <button type="button" role="tab" data-board-tab={b.id} aria-selected={i === 0 ? "true" : "false"}
+        class="rounded-lg px-3 py-1.5 text-muted transition-colors hover:text-fg aria-selected:bg-raised-2 aria-selected:text-fg">
+        {b.label}
+      </button>
+    ))}
+  </div>
+
+  {boards.map((b, i) => (
+    <ol data-board={b.id} role="tabpanel" class:list={["mt-4 border-t border-line", i > 0 && "hidden"]}>
+      {b.rows.map(({ m, c }, rank) => (
+        <li>
+          <a href={`https://github.com/${m.login}`} class="grid grid-cols-[2rem_auto_1fr_auto] items-center gap-4 border-b border-line py-4 transition-colors hover:bg-raised sm:px-4">
+            <span class:list={["font-mono text-sm tabular-nums", c.commits && rank === 0 ? "text-accent" : "text-faint"]}>{c.commits ? rank + 1 : "–"}</span>
+            <img src={`https://github.com/${m.login}.png?size=80`} alt="" width="40" height="40" loading="lazy" class="size-10 rounded-full bg-raised-2" />
+            <span class="min-w-0">
+              <span class="block truncate font-medium">{m.login}</span>
+              {m.repos.length > 0 && <span class="block truncate text-sm text-faint">{m.repos.join(", ")}</span>}
+            </span>
+            {c.commits > 0 ? (
+              <span class="flex items-baseline gap-4 font-mono text-sm tabular-nums">
+                <span class="text-muted">{plural(c.commits, "commit")}</span>
+                <span class="hidden w-28 text-right sm:inline"><span class="text-add">+{fmt(c.additions)}</span> <span class="text-del">−{fmt(c.deletions)}</span></span>
+              </span>
+            ) : (
+              <span class="text-sm text-faint">{b.empty}</span>
+            )}
+          </a>
+        </li>
+      ))}
+    </ol>
+  ))}
+</div>
+
+<script>
+  const tabs = document.querySelectorAll<HTMLButtonElement>("[data-board-tab]");
+  tabs.forEach((tab) =>
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+      document.querySelectorAll<HTMLElement>("[data-board]").forEach((b) => b.classList.toggle("hidden", b.dataset.board !== tab.dataset.boardTab));
+    })
+  );
+</script>
