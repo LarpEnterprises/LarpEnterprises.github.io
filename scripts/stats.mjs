@@ -4,7 +4,9 @@
 //
 // It collects:
 //   - per-person commits and lines (all time and the past 30 days) for the crew leaderboard,
-//     across every branch of every public repo. A commit on several branches counts once.
+//     across the default branch and every unmerged branch of every public repo. A commit
+//     on several branches counts once, and branches whose PR was merged are skipped so
+//     squash and rebase merges aren't counted twice.
 //     Merge commits aren't counted, and generated files
 //     (lock files, build output, this script's own stats.json) don't count toward lines.
 //   - each repo's stars and last push, for the projects list
@@ -41,11 +43,21 @@ const ghMaybe = (path) => {
   try { return gh(path); } catch { return null; }
 };
 
-// Every commit on every branch of a repo, once each. The default branch is listed
-// first, so a commit that's on main and elsewhere is labelled with main.
+// A branch whose pull request has been merged already has its work on the default
+// branch. With squash or rebase merges that work has new commit IDs there, so the
+// branch's original commits would be counted twice. Skip those branches.
+function wasMerged(repo, branch) {
+  const prs = ghMaybe(`repos/${ORG}/${repo}/pulls?state=closed&head=${ORG}:${encodeURIComponent(branch)}&per_page=100`) ?? [];
+  return prs.some((p) => p.merged_at);
+}
+
+// Every commit on the default branch and on unmerged branches, once each. The default
+// branch is listed first, so a commit that's on main and elsewhere is labelled with main.
 function repoCommits(r) {
   const seen = new Map();
-  const branches = ghAll(`repos/${ORG}/${r.name}/branches?per_page=100`).map((b) => b.name);
+  const branches = ghAll(`repos/${ORG}/${r.name}/branches?per_page=100`)
+    .map((b) => b.name)
+    .filter((b) => b === r.default_branch || !wasMerged(r.name, b));
   branches.sort((a, b) => (a === r.default_branch ? -1 : b === r.default_branch ? 1 : 0));
   for (const branch of branches) {
     for (const c of ghAll(`repos/${ORG}/${r.name}/commits?sha=${encodeURIComponent(branch)}&per_page=100`)) {
