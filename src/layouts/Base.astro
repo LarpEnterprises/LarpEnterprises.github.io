@@ -20,12 +20,12 @@ const fullTitle = title ? `${title} · Larp Enterprises` : "Larp Enterprises";
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='3' cy='3' r='2.5' fill='%23f27a43'/><circle cx='3' cy='9' r='2.5' fill='%23f27a43'/><circle cx='3' cy='15' r='2.5' fill='%23f27a43'/><circle cx='3' cy='21' r='2.5' fill='%23f27a43'/><circle cx='9' cy='21' r='2.5' fill='%23f27a43'/><circle cx='15' cy='21' r='2.5' fill='%23f27a43'/></svg>" />
   </head>
   <body class="min-h-dvh">
-    <header class="border-b border-line">
-      <div class="mx-auto flex max-w-6xl items-center justify-end px-5 py-4 sm:px-8">
-        <nav class="flex items-center gap-1 text-sm">
-          <a href="/#projects" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Projects</a>
-          <a href="/#crew" class="rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">Crew</a>
-          <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-muted transition-colors hover:text-fg">
+    <header class="absolute inset-x-0 top-0 z-20">
+      <div class="mx-auto flex max-w-6xl justify-center px-5 pt-4 sm:px-8">
+        <nav class="flex items-center gap-0.5 rounded-full border border-line bg-bg/70 p-1 text-sm shadow-sm backdrop-blur-md">
+          <a href="/#projects" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Projects</a>
+          <a href="/#crew" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Crew</a>
+          <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">
             GitHub <Icon name="arrow-up-right" size={14} />
           </a>
         </nav>
