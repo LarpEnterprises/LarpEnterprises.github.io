@@ -1,0 +1,133 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  url?: string;
+  label?: string;
+}
+const {
+  url = "https://raw.githubusercontent.com/LarpEnterprises/rufix/main/scripts/install.sh",
+  label = "Install · Linux x86_64",
+} = Astro.props;
+
+const shells = ["bash", "zsh"] as const;
+---
+<div class="install-command rounded-xl border border-line bg-raised" data-install-command data-command-url={url}>
+  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
+    <span class="text-xs font-medium tracking-wide text-muted">{label}</span>
+    <div class="flex items-center gap-0.5 rounded-lg border border-line bg-raised-2 p-0.5" role="group" aria-label="Shell">
+      {shells.map((shell, i) => (
+        <button
+          type="button"
+          class="rounded-md px-2 py-1 font-mono text-xs text-muted transition-colors hover:text-fg aria-pressed:bg-raised aria-pressed:text-fg aria-pressed:shadow-sm"
+          data-shell={shell}
+          aria-pressed={i === 0 ? "true" : "false"}
+        >
+          {shell}
+        </button>
+      ))}
+    </div>
+  </div>
+  <div class="flex items-center gap-3 px-4 py-3">
+    <div class="flex min-w-0 flex-1 items-baseline gap-2 font-mono text-[13px] leading-6">
+      <span class="shrink-0 select-none text-faint" aria-hidden="true">$</span>
+      <code class="min-w-0 cursor-text overflow-x-auto whitespace-nowrap text-fg" data-command>curl -fsSL {url} | bash</code>
+    </div>
+    <button
+      type="button"
+      class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted transition-colors hover:bg-raised-2 hover:text-fg"
+      data-copy
+      hidden
+    >
+      <span data-icon-copy><Icon name="copy" size={13} /></span>
+      <span data-icon-check hidden><Icon name="check" size={13} /></span>
+      <span data-copy-label>Copy</span>
+    </button>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-status></p>
+</div>
+
+<script>
+  const copyText = async (value: string) => {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(value);
+        return true;
+      } catch {
+        // Fall through to the legacy path below.
+      }
+    }
+    const textarea = document.createElement("textarea");
+    textarea.value = value;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    textarea.remove();
+    return ok;
+  };
+
+  document.querySelectorAll<HTMLElement>("[data-install-command]").forEach((root) => {
+    const url = root.dataset.commandUrl ?? "";
+    const command = root.querySelector<HTMLElement>("[data-command]");
+    const copy = root.querySelector<HTMLButtonElement>("[data-copy]");
+    const copyLabel = root.querySelector<HTMLElement>("[data-copy-label]");
+    const iconCopy = root.querySelector<HTMLElement>("[data-icon-copy]");
+    const iconCheck = root.querySelector<HTMLElement>("[data-icon-check]");
+    const status = root.querySelector<HTMLElement>("[data-status]");
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-shell]")];
+    if (!command || !copy || !copyLabel || !status) return;
+
+    let shell = tabs.find((tab) => tab.getAttribute("aria-pressed") === "true")?.dataset.shell ?? "bash";
+    let resetTimer = 0;
+
+    const text = () => `curl -fsSL ${url} | ${shell}`;
+
+    const render = () => {
+      command.textContent = text();
+      for (const tab of tabs) tab.setAttribute("aria-pressed", tab.dataset.shell === shell ? "true" : "false");
+    };
+
+    const select = () => {
+      const selection = window.getSelection();
+      if (!selection) return;
+      const range = document.createRange();
+      range.selectNodeContents(command);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    };
+
+    const resetCopy = () => {
+      copyLabel.textContent = "Copy";
+      iconCopy?.removeAttribute("hidden");
+      iconCheck?.setAttribute("hidden", "");
+    };
+
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => {
+        shell = tab.dataset.shell ?? "bash";
+        render();
+        window.clearTimeout(resetTimer);
+        resetCopy();
+      });
+    }
+
+    command.addEventListener("click", select);
+
+    copy.addEventListener("click", async () => {
+      const copied = await copyText(text());
+      status.textContent = copied ? `Copied the ${shell} install command.` : "Could not copy to the clipboard.";
+      if (!copied) return;
+      copyLabel.textContent = "Copied";
+      iconCopy?.setAttribute("hidden", "");
+      iconCheck?.removeAttribute("hidden");
+      window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(resetCopy, 1500);
+    });
+
+    render();
+    copy.hidden = false;
+  });
+</script>
