@@ -1,10 +1,11 @@
 ---
 import "../styles/global.css";
 import Icon from "../components/Icon.astro";
-interface Props { title?: string; description?: string }
+interface Props { title?: string; description?: string; hideNav?: boolean }
 const {
   title,
   description = "LarpEnterprises is a small crew of developers making free, open-source tools for everyday computer tasks.",
+  hideNav = false,
 } = Astro.props;
 const fullTitle = title ? `${title} · Larp Enterprises` : "Larp Enterprises";
 ---
@@ -20,25 +21,62 @@ const fullTitle = title ? `${title} · Larp Enterprises` : "Larp Enterprises";
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><circle cx='3' cy='3' r='2.5' fill='%23f27a43'/><circle cx='3' cy='9' r='2.5' fill='%23f27a43'/><circle cx='3' cy='15' r='2.5' fill='%23f27a43'/><circle cx='3' cy='21' r='2.5' fill='%23f27a43'/><circle cx='9' cy='21' r='2.5' fill='%23f27a43'/><circle cx='15' cy='21' r='2.5' fill='%23f27a43'/></svg>" />
   </head>
   <body class="min-h-dvh">
-    <header class="absolute inset-x-0 top-0 z-20">
-      <div class="mx-auto flex max-w-6xl justify-center px-5 pt-4 sm:px-8">
-        <nav class="flex items-center gap-0.5 rounded-full border border-line bg-bg/70 p-1 text-sm shadow-sm backdrop-blur-md">
-          <a href="/#projects" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Projects</a>
-          <a href="/#crew" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Crew</a>
-          <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">
-            GitHub <Icon name="arrow-up-right" size={14} />
-          </a>
-        </nav>
-      </div>
-    </header>
+    {!hideNav && (
+      <header class="absolute inset-x-0 top-0 z-20">
+        <div class="mx-auto flex max-w-6xl justify-center px-5 pt-4 sm:px-8">
+          <nav class="flex items-center gap-0.5 rounded-full border border-line bg-bg/70 p-1 text-sm shadow-sm backdrop-blur-md">
+            <a href="/#projects" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Projects</a>
+            <a href="/#crew" class="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">Crew</a>
+            <a href="https://github.com/LarpEnterprises" class="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-raised hover:text-fg">
+              GitHub <Icon name="arrow-up-right" size={14} />
+            </a>
+          </nav>
+        </div>
+      </header>
+    )}
 
     <main><slot /></main>
 
-    <footer class="border-t border-line">
+    <footer class="relative border-t border-line">
       <div class="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm text-faint sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <p>© {new Date().getFullYear()} Larp Enterprises</p>
         <p>Everything here is free and open source</p>
       </div>
+      <div class="absolute inset-y-0 right-3 flex items-center sm:right-5">
+        <button type="button" id="footer-cat" aria-label="Say meow" class="group relative block h-full cursor-pointer outline-offset-4">
+          <img src="/awwcat.png" alt="" width="240" height="296" class="pointer-events-none block h-full w-auto transition-transform duration-150 ease-out group-active:scale-95" />
+          <span id="footer-meow" aria-live="polite" class="pointer-events-none absolute right-full top-1/2 mr-2 -translate-y-1/2 whitespace-nowrap rounded-full border border-line bg-raised px-2.5 py-1 font-mono text-xs text-fg shadow-sm">meowww</span>
+        </button>
+      </div>
     </footer>
+
+    <script>
+      const cat = document.getElementById("footer-cat");
+      const meow = document.getElementById("footer-meow");
+      let meowTimer = 0;
+      cat?.addEventListener("click", () => {
+        if (!meow) return;
+        meow.classList.add("show");
+        clearTimeout(meowTimer);
+        meowTimer = window.setTimeout(() => meow.classList.remove("show"), 1200);
+      });
+    </script>
+
+    <style>
+      #footer-meow {
+        opacity: 0;
+        scale: 0.9;
+        transition:
+          opacity 150ms var(--ease-out),
+          scale 150ms var(--ease-out);
+      }
+      #footer-meow.show {
+        opacity: 1;
+        scale: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #footer-meow { transition: none; }
+      }
+    </style>
   </body>
 </html>
