@@ -27,8 +27,8 @@ npm run build    # static output in dist/
 
 - [x] **Team members ("The crew").** A leaderboard ranked by commits, switchable between all time and the past 30 days. One row per member with:
   - avatar, name, GitHub link
-  - **contribution count** (commits across all public org repos)
-  - **lines of code** (lines added and removed across all public org repos)
+  - **contribution count** (commits across every public org repo)
+  - **lines of code** (lines added and removed, not counting generated files)
   - the repos they've worked on
 - [x] **Projects.** Every project with its name, description, status (planning / alpha / stable), stars and when it was last updated. Each one links to the project's own page (also hosted here).
 - [x] **Home page.** A fullscreen interactive "Larp Enterprises" hero, then projects, recent activity, the crew and how to get involved.
@@ -68,13 +68,13 @@ Each project gets its own site, but **every site lives in this repo**. That keep
 `scripts/stats.mjs` (`npm run stats`) writes `src/data/stats.json`:
 
 1. Takes the crew from `src/data/team.json` and lists the org's public repos (skipping `.github` and this repo).
-2. Pulls each person's commit and line counts, all time and for the past 30 days, from `GET /repos/{owner}/{repo}/stats/contributors`. The website repo isn't counted, because its history is mostly generated files.
+2. Goes through every commit on each public repo's main branch and counts each person's commits and lines, all time and for the past 30 days. Merge commits aren't counted, and generated files (lock files, build output, `stats.json` itself) don't count toward lines. The list of generated files is `GENERATED` at the top of the script.
 3. Pulls each repo's stars and last push.
 4. Collects recent activity from every public repo: releases, merged pull requests, new issues, and commits pushed straight to `main`. Commits that came in through a pull request are skipped, since the merged PR already shows them.
 
-The deploy workflow runs it before every build: on each push to `main` and daily at 06:17 UTC. If GitHub hasn't finished computing a repo's stats after about 30 seconds, the script stops without writing, and the build uses the committed `stats.json` instead.
+The deploy workflow runs it before every build: on each push to `main` and daily at 06:17 UTC. If a GitHub request fails, the script stops without writing, and the build uses the committed `stats.json` instead.
 
 Notes:
-- The GitHub stats endpoints count the default branch only and exclude merge commits.
-- Line counts come from additions and deletions. Lock files and vendored or generated code will inflate them, so we may want to exclude some paths later.
+- Only each repo's main branch is counted, so work on other branches shows up once it's merged.
+- The script asks GitHub about every commit, one request each. That's fine for now. Once the org has a few thousand commits, it should save results between runs instead of starting over each time.
 - The crew list is kept by hand on purpose: the Actions token can't see private org memberships.

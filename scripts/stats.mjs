@@ -3,23 +3,34 @@
 // Run: npm run stats
 //
 // It collects:
-//   - per-person commits and lines (all time and the past 30 days) for the crew leaderboard
+//   - per-person commits and lines (all time and the past 30 days) for the crew leaderboard,
+//     across every public repo. Merge commits aren't counted, and generated files
+//     (lock files, build output, this script's own stats.json) don't count toward lines.
 //   - each repo's stars and last push, for the projects list
 //   - recent activity across the org: releases, merged pull requests, new issues and
 //     commits pushed straight to the main branch
 //
-// If any repo's contributor stats aren't ready after retrying, the script exits
-// without writing, so the last good stats.json is kept.
+// If a request fails, the script exits without writing, so the last good
+// stats.json is kept.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 const ORG = "LarpEnterprises";
-// Repos left out of the crew's commit and line counts. The website's own history is
-// mostly generated files (package-lock.json), which would swamp everything else.
-const NOT_COUNTED = new Set([".github", `${ORG}.github.io`]);
+// Files that are generated rather than written by hand. Changes to them don't count as lines.
+const GENERATED = [
+  /(^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|composer\.lock|poetry\.lock|go\.sum)$/,
+  /(^|\/)(dist|build|node_modules|vendor)\//,
+  /\.min\.(js|css)$/,
+  /^src\/data\/stats\.json$/,
+];
+const isGenerated = (file) => GENERATED.some((re) => re.test(file));
 const ACTIVITY_LIMIT = 15;
 const MONTH = 30 * 24 * 60 * 60 * 1000;
 
+const ghAll = (path) => {
+  const out = execFileSync("gh", ["api", "--paginate", "--slurp", path], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 }).trim();
+  return out ? JSON.parse(out).flat() : [];
+};
 const gh = (path) => {
   const out = execFileSync("gh", ["api", path], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   return out ? JSON.parse(out) : null;
@@ -28,17 +39,6 @@ const gh = (path) => {
 const ghMaybe = (path) => {
   try { return gh(path); } catch { return null; }
 };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// stats/contributors answers 202 (empty body) while GitHub computes it, so retry.
-async function contributors(repo) {
-  for (let i = 0; i < 10; i++) {
-    const data = gh(`repos/${ORG}/${repo}/stats/contributors`);
-    if (Array.isArray(data)) return data;
-    await sleep(3000);
-  }
-  throw new Error(`${repo}: contributor stats still not ready after 30s. Keeping the existing stats.json.`);
-}
 
 function repoActivity(repo) {
   const items = [];
@@ -77,11 +77,11 @@ const members = Object.fromEntries(
 );
 
 const allRepos = gh(`orgs/${ORG}/repos?type=public&per_page=100`).filter((r) => !r.fork);
-const counted = allRepos.filter((r) => !NOT_COUNTED.has(r.name));
+const projectRepos = allRepos.filter((r) => r.name !== ".github" && r.name !== `${ORG}.github.io`);
 const repoMeta = {};
 const since = Date.now() - MONTH;
 
-for (const r of counted) {
+for (const r of projectRepos) {
   repoMeta[r.name] = {
     description: r.description,
     language: r.language,
@@ -89,18 +89,25 @@ for (const r of counted) {
     pushedAt: r.pushed_at,
     url: r.html_url,
   };
-  for (const c of await contributors(r.name)) {
+}
+
+// Every non-merge commit on each repo's main branch, with its lines minus generated files.
+for (const r of allRepos) {
+  for (const c of ghAll(`repos/${ORG}/${r.name}/commits?per_page=100`)) {
+    if (c.parents.length > 1) continue;
     const m = members[c.author?.login?.toLowerCase()];
     if (!m) continue;
-    m.commits += c.total;
-    for (const w of c.weeks) {
-      m.additions += w.a; m.deletions += w.d;
-      // Weeks start on Sunday; count a week if it ends inside the past 30 days.
-      if ((w.w + 7 * 86400) * 1000 > since) {
-        m.month.commits += w.c; m.month.additions += w.a; m.month.deletions += w.d;
-      }
+    const detail = gh(`repos/${ORG}/${r.name}/commits/${c.sha}`);
+    let add = 0, del = 0;
+    for (const f of detail.files ?? []) {
+      if (isGenerated(f.filename)) continue;
+      add += f.additions; del += f.deletions;
     }
-    if (c.total) m.repos.push(r.name);
+    m.commits += 1; m.additions += add; m.deletions += del;
+    if (Date.parse(c.commit.author.date) > since) {
+      m.month.commits += 1; m.month.additions += add; m.month.deletions += del;
+    }
+    if (!m.repos.includes(r.name)) m.repos.push(r.name);
   }
 }
 
@@ -115,7 +122,7 @@ const stats = {
   generatedAt: new Date().toISOString(),
   totals: {
     members: people.length,
-    repos: counted.length,
+    repos: allRepos.length,
     commits: people.reduce((s, m) => s + m.commits, 0),
     lines: people.reduce((s, m) => s + m.additions + m.deletions, 0),
   },

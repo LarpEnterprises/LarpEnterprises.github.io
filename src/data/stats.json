@@ -1,24 +1,26 @@
 {
-  "generatedAt": "2026-12-03T00:19:42.274Z",
+  "generatedAt": "2026-12-03T00:30:51.864Z",
   "totals": {
     "members": 6,
-    "repos": 1,
-    "commits": 2,
-    "lines": 175
+    "repos": 3,
+    "commits": 11,
+    "lines": 1276
   },
   "members": [
     {
       "login": "20plays",
-      "commits": 2,
-      "additions": 174,
-      "deletions": 1,
+      "commits": 11,
+      "additions": 1127,
+      "deletions": 149,
       "repos": [
-        "rufix"
+        "rufix",
+        ".github",
+        "LarpEnterprises.github.io"
       ],
       "month": {
-        "commits": 2,
-        "additions": 174,
-        "deletions": 1
+        "commits": 11,
+        "additions": 1127,
+        "deletions": 149
       }
     },
     {

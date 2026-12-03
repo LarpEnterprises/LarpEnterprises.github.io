@@ -4,6 +4,7 @@
 import { getCollection } from "astro:content";
 import Icon from "./Icon.astro";
 import stats from "../data/stats.json";
+import { repoName as friendly } from "../data/repoNames";
 
 const LIMIT = 12;
 type Item = {
@@ -30,7 +31,7 @@ const items = [...(stats.activity as Item[]), ...posts]
   .sort((a, b) => b.date.localeCompare(a.date))
   .slice(0, LIMIT);
 
-const repoName = (r?: string) => (r === "LarpEnterprises.github.io" ? "the website" : r);
+const repoName = (r?: string) => (r === "LarpEnterprises.github.io" ? "the website" : r && friendly(r));
 const icon = { release: "tag", pr: "git-merge", issue: "circle-dot", commit: "git-commit", devlog: "notebook-pen" } as const;
 const verb = (i: Item) => {
   const where = i.repo ? ` ${i.type === "devlog" ? "about" : "in"} ${repoName(i.repo)}` : "";

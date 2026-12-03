@@ -1,6 +1,7 @@
 ---
 // The crew as a leaderboard: ranked by commits, with an "All time" / "Past 30 days" switch.
 import stats from "../data/stats.json";
+import { repoName } from "../data/repoNames";
 
 const nf = new Intl.NumberFormat("en-US");
 const fmt = (n: number) => nf.format(n);
@@ -39,7 +40,7 @@ const boards = [
             <img src={`https://github.com/${m.login}.png?size=80`} alt="" width="40" height="40" loading="lazy" class="size-10 rounded-full bg-raised-2" />
             <span class="min-w-0">
               <span class="block truncate font-medium">{m.login}</span>
-              {m.repos.length > 0 && <span class="block truncate text-sm text-faint">{m.repos.join(", ")}</span>}
+              {m.repos.length > 0 && <span class="block truncate text-sm text-faint">{m.repos.map(repoName).join(", ")}</span>}
             </span>
             {c.commits > 0 ? (
               <span class="flex items-baseline gap-4 font-mono text-sm tabular-nums">
