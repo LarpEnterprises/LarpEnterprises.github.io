@@ -4,11 +4,12 @@
 //
 // It collects:
 //   - per-person commits and lines (all time and the past 30 days) for the crew leaderboard,
-//     across every public repo. Merge commits aren't counted, and generated files
+//     across every branch of every public repo. A commit on several branches counts once.
+//     Merge commits aren't counted, and generated files
 //     (lock files, build output, this script's own stats.json) don't count toward lines.
 //   - each repo's stars and last push, for the projects list
 //   - recent activity across the org: releases, merged pull requests, new issues and
-//     commits pushed straight to the main branch
+//     commits that didn't come in through a pull request (on any branch)
 //
 // If a request fails, the script exits without writing, so the last good
 // stats.json is kept.
@@ -40,7 +41,21 @@ const ghMaybe = (path) => {
   try { return gh(path); } catch { return null; }
 };
 
-function repoActivity(repo) {
+// Every commit on every branch of a repo, once each. The default branch is listed
+// first, so a commit that's on main and elsewhere is labelled with main.
+function repoCommits(r) {
+  const seen = new Map();
+  const branches = ghAll(`repos/${ORG}/${r.name}/branches?per_page=100`).map((b) => b.name);
+  branches.sort((a, b) => (a === r.default_branch ? -1 : b === r.default_branch ? 1 : 0));
+  for (const branch of branches) {
+    for (const c of ghAll(`repos/${ORG}/${r.name}/commits?sha=${encodeURIComponent(branch)}&per_page=100`)) {
+      if (!seen.has(c.sha)) seen.set(c.sha, { ...c, branch: branch === r.default_branch ? null : branch });
+    }
+  }
+  return [...seen.values()];
+}
+
+function repoActivity(repo, commits) {
   const items = [];
 
   for (const r of ghMaybe(`repos/${ORG}/${repo}/releases?per_page=10`) ?? []) {
@@ -58,13 +73,16 @@ function repoActivity(repo) {
     items.push({ type: "issue", repo, title: i.title, number: i.number, url: i.html_url, author: i.user?.login ?? null, date: i.created_at });
   }
 
-  // Commits pushed straight to the main branch. Merge commits and commits that came
-  // in through a pull request are skipped, since the merged PR already shows them.
-  for (const c of ghMaybe(`repos/${ORG}/${repo}/commits?per_page=15`) ?? []) {
-    if (c.parents.length > 1) continue;
+  // The newest commits on any branch. Merge commits and commits that belong to a pull
+  // request are skipped, since the PR shows them once it's merged.
+  const recent = commits
+    .filter((c) => c.parents.length === 1)
+    .sort((a, b) => b.commit.author.date.localeCompare(a.commit.author.date))
+    .slice(0, ACTIVITY_LIMIT);
+  for (const c of recent) {
     const prs = ghMaybe(`repos/${ORG}/${repo}/commits/${c.sha}/pulls`);
     if (prs?.length) continue;
-    items.push({ type: "commit", repo, title: c.commit.message.split("\n")[0], url: c.html_url, author: c.author?.login ?? null, date: c.commit.author.date });
+    items.push({ type: "commit", repo, branch: c.branch, title: c.commit.message.split("\n")[0], url: c.html_url, author: c.author?.login ?? null, date: c.commit.author.date });
   }
 
   return items;
@@ -91,9 +109,11 @@ for (const r of projectRepos) {
   };
 }
 
-// Every non-merge commit on each repo's main branch, with its lines minus generated files.
+// Every non-merge commit on every branch, with its lines minus generated files.
+const commitsByRepo = {};
 for (const r of allRepos) {
-  for (const c of ghAll(`repos/${ORG}/${r.name}/commits?per_page=100`)) {
+  commitsByRepo[r.name] = repoCommits(r);
+  for (const c of commitsByRepo[r.name]) {
     if (c.parents.length > 1) continue;
     const m = members[c.author?.login?.toLowerCase()];
     if (!m) continue;
@@ -113,7 +133,7 @@ for (const r of allRepos) {
 
 const activity = allRepos
   .filter((r) => r.name !== ".github")
-  .flatMap((r) => repoActivity(r.name))
+  .flatMap((r) => repoActivity(r.name, commitsByRepo[r.name]))
   .sort((a, b) => b.date.localeCompare(a.date))
   .slice(0, ACTIVITY_LIMIT);
 

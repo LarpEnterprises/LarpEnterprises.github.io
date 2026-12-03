@@ -45,7 +45,7 @@ const boards = [
             {c.commits > 0 ? (
               <span class="flex items-baseline gap-4 font-mono text-sm tabular-nums">
                 <span class="text-muted">{plural(c.commits, "commit")}</span>
-                <span class="hidden w-28 text-right sm:inline"><span class="text-add">+{fmt(c.additions)}</span> <span class="text-del">−{fmt(c.deletions)}</span></span>
+                <span class="hidden min-w-28 whitespace-nowrap text-right sm:inline"><span class="text-add">+{fmt(c.additions)}</span> <span class="text-del">−{fmt(c.deletions)}</span></span>
               </span>
             ) : (
               <span class="text-sm text-faint">{b.empty}</span>

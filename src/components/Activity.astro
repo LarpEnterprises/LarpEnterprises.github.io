@@ -16,6 +16,7 @@ type Item = {
   date: string;
   number?: number;
   tag?: string;
+  branch?: string | null;
 };
 
 const posts = (await getCollection("devlog")).map((p): Item => ({
@@ -39,7 +40,7 @@ const verb = (i: Item) => {
     case "release": return `Released ${i.tag}${where}`;
     case "pr": return `Merged #${i.number}${where}`;
     case "issue": return `Opened issue #${i.number}${where}`;
-    case "commit": return `Committed${where.replace(" in ", " to ")}`;
+    case "commit": return `Committed${where.replace(" in ", " to ")}${i.branch ? ` (${i.branch})` : ""}`;
     case "devlog": return `Devlog post${where}`;
   }
 };

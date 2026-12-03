@@ -35,7 +35,7 @@ npm run build    # static output in dist/
 
 ### Nice to have
 
-- [x] **Recent activity.** Releases, merged pull requests, new issues, commits pushed straight to `main`, and devlog posts, newest first.
+- [x] **Recent activity.** Releases, merged pull requests, new issues, commits on any branch, and devlog posts, newest first.
 - [x] **Leaderboard.** Built into the crew section.
 - [x] **Devlog.** Short Markdown posts, shown in Recent activity.
 - [x] **Dark mode.** Follows the visitor's system setting.
@@ -68,13 +68,13 @@ Each project gets its own site, but **every site lives in this repo**. That keep
 `scripts/stats.mjs` (`npm run stats`) writes `src/data/stats.json`:
 
 1. Takes the crew from `src/data/team.json` and lists the org's public repos (skipping `.github` and this repo).
-2. Goes through every commit on each public repo's main branch and counts each person's commits and lines, all time and for the past 30 days. Merge commits aren't counted, and generated files (lock files, build output, `stats.json` itself) don't count toward lines. The list of generated files is `GENERATED` at the top of the script.
+2. Goes through every commit on every branch of each public repo (a commit on several branches counts once) and counts each person's commits and lines, all time and for the past 30 days. Merge commits aren't counted, and generated files (lock files, build output, `stats.json` itself) don't count toward lines. The list of generated files is `GENERATED` at the top of the script.
 3. Pulls each repo's stars and last push.
-4. Collects recent activity from every public repo: releases, merged pull requests, new issues, and commits pushed straight to `main`. Commits that came in through a pull request are skipped, since the merged PR already shows them.
+4. Collects recent activity from every public repo: releases, merged pull requests, new issues, and commits on any branch. Commits that belong to a pull request are skipped, since the merged PR shows them.
 
 The deploy workflow runs it before every build: on each push to `main` and daily at 06:17 UTC. If a GitHub request fails, the script stops without writing, and the build uses the committed `stats.json` instead.
 
 Notes:
-- Only each repo's main branch is counted, so work on other branches shows up once it's merged.
+- Work on any branch counts, so unmerged work (like a `dev` branch) shows up right away. If a branch is squash-merged or rebased, its commits get new IDs and can be counted twice.
 - The script asks GitHub about every commit, one request each. That's fine for now. Once the org has a few thousand commits, it should save results between runs instead of starting over each time.
 - The crew list is kept by hand on purpose: the Actions token can't see private org memberships.
