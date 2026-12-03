@@ -11,7 +11,8 @@ const date = (iso?: string) =>
   iso ? new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
 const plural = (n: number, one: string, many = one + "s") => `${fmt(n)} ${n === 1 ? one : many}`;
 
-const repos = stats.repos as Record<string, { language: string | null; pushedAt: string }>;
+type Repo = { language: string | null; stars: number; pushedAt: string; url: string; release: { tag: string; url: string } | null };
+const repos = stats.repos as Record<string, Repo>;
 const team = [...stats.members].sort((a, b) => b.commits - a.commits || a.login.localeCompare(b.login));
 const t = stats.totals;
 ---
@@ -25,16 +26,35 @@ const t = stats.totals;
       <ul class="mt-10 border-t border-line">
         {projects.map((p) => {
           const r = repos[p.repo];
+          const meta = [
+            p.status,
+            r?.language,
+            r && plural(r.stars, "star"),
+            r?.pushedAt && `updated ${date(r.pushedAt)}`,
+          ].filter(Boolean).join(" · ");
+          const links = [
+            r && { label: "Repo", href: r.url },
+            r && { label: "Docs", href: `${r.url}#readme` },
+            r?.release && { label: `Release ${r.release.tag}`, href: r.release.url },
+          ].filter(Boolean) as { label: string; href: string }[];
           return (
-            <li>
-              <a href={`/${p.slug}/`} class="group grid gap-x-8 gap-y-2 border-b border-line py-6 transition-colors hover:bg-raised sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:px-4">
-                <span class="font-display text-3xl leading-none">{p.name}</span>
-                <span class="max-w-xl text-muted">{p.tagline}</span>
-                <span class="flex items-center gap-4 text-sm text-faint">
-                  <span>{p.status}{r?.pushedAt && ` · updated ${date(r.pushedAt)}`}</span>
-                  <Icon name="arrow-right" class="transition-[transform,color] duration-200 ease-out group-hover:translate-x-0.5 group-hover:text-fg" />
-                </span>
-              </a>
+            <li class="group relative grid gap-x-8 gap-y-3 border-b border-line py-6 transition-colors hover:bg-raised sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:px-4">
+              <a href={`/${p.slug}/`} class="font-display text-3xl leading-none after:absolute after:inset-0 after:content-['']">{p.name}</a>
+              <div class="max-w-xl">
+                <p class="text-muted">{p.tagline}</p>
+                <p class="mt-2 text-sm tabular-nums text-faint">{meta}</p>
+              </div>
+              <div class="relative z-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                {links.map((l) => (
+                  <a href={l.href} class="inline-flex items-center gap-1 rounded-md text-muted transition-colors hover:text-fg">
+                    {l.label} <Icon name="arrow-up-right" size={14} />
+                  </a>
+                ))}
+                {r && !r.release && <span class="text-faint">No release yet</span>}
+                <a href={`/${p.slug}/`} class="inline-flex items-center gap-1 rounded-md font-medium text-fg">
+                  Website <Icon name="arrow-right" size={14} class="transition-transform duration-200 ease-out group-hover:translate-x-0.5" />
+                </a>
+              </div>
             </li>
           );
         })}
@@ -57,7 +77,10 @@ const t = stats.totals;
           <li>
             <a href={`https://github.com/${m.login}`} class="group grid grid-cols-[auto_1fr_auto] items-center gap-4 border-b border-line py-4 transition-colors hover:bg-raised sm:px-4">
               <img src={`https://github.com/${m.login}.png?size=80`} alt="" width="40" height="40" loading="lazy" class="size-10 rounded-full bg-raised-2" />
-              <span class="truncate font-medium">{m.login}</span>
+              <span class="min-w-0">
+                <span class="block truncate font-medium">{m.login}</span>
+                {m.repos.length > 0 && <span class="block truncate text-sm text-faint">{m.repos.join(", ")}</span>}
+              </span>
               {m.commits > 0 ? (
                 <span class="flex items-baseline gap-4 font-mono text-sm tabular-nums">
                   <span class="text-muted">{plural(m.commits, "commit")}</span>

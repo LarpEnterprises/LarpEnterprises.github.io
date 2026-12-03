@@ -1,5 +1,9 @@
-// Regenerates src/data/stats.json from the GitHub API using your local `gh` login.
+// Regenerates src/data/stats.json from the GitHub API.
+// Locally it uses your `gh` login; in GitHub Actions it uses GH_TOKEN.
 // Run: npm run stats
+//
+// If any repo's contributor stats aren't ready after retrying, the script exits
+// without writing, so the last good stats.json is kept.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -7,8 +11,12 @@ const ORG = "LarpEnterprises";
 const SKIP = new Set([".github", `${ORG}.github.io`]);
 
 const gh = (path) => {
-  const out = execFileSync("gh", ["api", path], { encoding: "utf8" }).trim();
+  const out = execFileSync("gh", ["api", path], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   return out ? JSON.parse(out) : null;
+};
+// Like gh(), but returns null on 404 (e.g. a repo with no releases yet).
+const ghMaybe = (path) => {
+  try { return gh(path); } catch { return null; }
 };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -19,8 +27,7 @@ async function contributors(repo) {
     if (Array.isArray(data)) return data;
     await sleep(3000);
   }
-  console.warn(`! ${repo}: contributor stats still not ready, skipped`);
-  return [];
+  throw new Error(`${repo}: contributor stats still not ready after 30s. Keeping the existing stats.json.`);
 }
 
 const team = JSON.parse(readFileSync("src/data/team.json", "utf8"));
@@ -38,7 +45,10 @@ for (const r of repos) {
     stars: r.stargazers_count,
     pushedAt: r.pushed_at,
     url: r.html_url,
+    release: null,
   };
+  const rel = ghMaybe(`repos/${ORG}/${r.name}/releases/latest`);
+  if (rel) repoMeta[r.name].release = { tag: rel.tag_name, url: rel.html_url, publishedAt: rel.published_at };
   for (const c of await contributors(r.name)) {
     const m = members[c.author?.login?.toLowerCase()];
     if (!m) continue;
