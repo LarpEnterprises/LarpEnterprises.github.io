@@ -1,0 +1,72 @@
+---
+// Recent activity: releases, merged pull requests, new issues and direct commits
+// (from stats.json), mixed with devlog posts, newest first.
+import { getCollection } from "astro:content";
+import Icon from "./Icon.astro";
+import stats from "../data/stats.json";
+import { repoName as friendly } from "../data/repoNames";
+
+const LIMIT = 12;
+type Item = {
+  type: "release" | "pr" | "issue" | "commit" | "devlog";
+  title: string;
+  url: string;
+  repo?: string;
+  author: string | null;
+  date: string;
+  number?: number;
+  tag?: string;
+  branch?: string | null;
+};
+
+const posts = (await getCollection("devlog")).map((p): Item => ({
+  type: "devlog",
+  title: p.data.title,
+  url: `/devlog/${p.id}/`,
+  repo: p.data.project,
+  author: p.data.author,
+  date: p.data.date.toISOString(),
+}));
+
+const items = [...(stats.activity as Item[]), ...posts]
+  .sort((a, b) => b.date.localeCompare(a.date))
+  .slice(0, LIMIT);
+
+const repoName = (r?: string) => (r === "LarpEnterprises.github.io" ? "the website" : r && friendly(r));
+const icon = { release: "tag", pr: "git-merge", issue: "circle-dot", commit: "git-commit", devlog: "notebook-pen" } as const;
+const verb = (i: Item) => {
+  const where = i.repo ? ` ${i.type === "devlog" ? "about" : "in"} ${repoName(i.repo)}` : "";
+  switch (i.type) {
+    case "release": return `Released ${i.tag}${where}`;
+    case "pr": return `Merged #${i.number}${where}`;
+    case "issue": return `Opened issue #${i.number}${where}`;
+    case "commit": return `Committed${where.replace(" in ", " to ")}${i.branch ? ` (${i.branch})` : ""}`;
+    case "devlog": return `Devlog post${where}`;
+  }
+};
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+---
+{items.length === 0 ? (
+  <p class="mt-10 text-muted">Nothing yet. Releases, merged pull requests, issues and devlog posts will show up here.</p>
+) : (
+  <ol class="mt-10 border-t border-line">
+    {items.map((i) => {
+      const highlight = i.type === "release" || i.type === "devlog";
+      return (
+        <li class="group relative grid grid-cols-[auto_1fr_auto] items-start gap-x-4 border-b border-line py-4 transition-colors hover:bg-raised sm:px-4">
+          <span class:list={["mt-0.5 grid size-8 place-items-center rounded-full border", highlight ? "border-accent/40 text-accent" : "border-line text-faint"]}>
+            <Icon name={icon[i.type]} />
+          </span>
+          <div class="min-w-0">
+            <a href={i.url} class:list={["block truncate after:absolute after:inset-0 after:content-['']", highlight ? "font-medium text-fg" : "text-fg"]}>{i.title}</a>
+            <p class="mt-1 flex items-center gap-2 text-sm text-faint">
+              {i.author && <img src={`https://github.com/${i.author}.png?size=40`} alt="" width="16" height="16" loading="lazy" class="size-4 rounded-full bg-raised-2" />}
+              <span class="truncate">{i.author && `${i.author} · `}{verb(i)}</span>
+            </p>
+          </div>
+          <time datetime={i.date} class="mt-1 text-sm tabular-nums text-faint">{day(i.date)}</time>
+        </li>
+      );
+    })}
+  </ol>
+)}

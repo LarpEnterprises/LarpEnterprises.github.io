@@ -1,55 +1,89 @@
 {
-  "generatedAt": "2026-12-03T00:06:10.452Z",
+  "generatedAt": "2026-12-03T00:41:10.257Z",
   "totals": {
     "members": 6,
-    "repos": 1,
-    "commits": 2,
-    "lines": 175
+    "repos": 3,
+    "commits": 15,
+    "lines": 21833
   },
   "members": [
     {
       "login": "20plays",
-      "commits": 2,
-      "additions": 174,
-      "deletions": 1,
+      "commits": 11,
+      "additions": 1127,
+      "deletions": 149,
       "repos": [
-        "rufix"
-      ]
+        "rufix",
+        ".github",
+        "LarpEnterprises.github.io"
+      ],
+      "month": {
+        "commits": 11,
+        "additions": 1127,
+        "deletions": 149
+      }
     },
     {
       "login": "alpwrk",
       "commits": 0,
       "additions": 0,
       "deletions": 0,
-      "repos": []
+      "repos": [],
+      "month": {
+        "commits": 0,
+        "additions": 0,
+        "deletions": 0
+      }
     },
     {
       "login": "ArgSliver",
       "commits": 0,
       "additions": 0,
       "deletions": 0,
-      "repos": []
+      "repos": [],
+      "month": {
+        "commits": 0,
+        "additions": 0,
+        "deletions": 0
+      }
     },
     {
       "login": "piskevalee-cpu",
-      "commits": 0,
-      "additions": 0,
-      "deletions": 0,
-      "repos": []
+      "commits": 4,
+      "additions": 16217,
+      "deletions": 4340,
+      "repos": [
+        "rufix"
+      ],
+      "month": {
+        "commits": 4,
+        "additions": 16217,
+        "deletions": 4340
+      }
     },
     {
       "login": "wakitzinho",
       "commits": 0,
       "additions": 0,
       "deletions": 0,
-      "repos": []
+      "repos": [],
+      "month": {
+        "commits": 0,
+        "additions": 0,
+        "deletions": 0
+      }
     },
     {
       "login": "JuiceyDew",
       "commits": 0,
       "additions": 0,
       "deletions": 0,
-      "repos": []
+      "repos": [],
+      "month": {
+        "commits": 0,
+        "additions": 0,
+        "deletions": 0
+      }
     }
   ],
   "repos": {
@@ -60,5 +94,115 @@
       "pushedAt": "2026-12-02T22:46:39Z",
       "url": "https://github.com/LarpEnterprises/rufix"
     }
-  }
+  },
+  "activity": [
+    {
+      "type": "commit",
+      "repo": "LarpEnterprises.github.io",
+      "branch": null,
+      "title": "Add JuiceyDew to the crew",
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/commit/4c9f3619dfecd162299bcc4dc105aa5315c5dae4",
+      "author": "20plays",
+      "date": "2026-12-03T00:06:34Z"
+    },
+    {
+      "type": "pr",
+      "repo": "LarpEnterprises.github.io",
+      "title": "Contour hero background and dot-grid logo",
+      "number": 2,
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/pull/2",
+      "author": "20plays",
+      "date": "2026-12-03T00:00:09Z"
+    },
+    {
+      "type": "pr",
+      "repo": "LarpEnterprises.github.io",
+      "title": "Build the main site with Astro",
+      "number": 1,
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/pull/1",
+      "author": "20plays",
+      "date": "2026-12-02T23:58:01Z"
+    },
+    {
+      "type": "commit",
+      "repo": "rufix",
+      "branch": "dev",
+      "title": "feat: implement Rufus 4.17 parity core, CLI, and GPUI desktop app",
+      "url": "https://github.com/LarpEnterprises/rufix/commit/44be890c6ef9be5f2707471ce4b4b2e68ff69a90",
+      "author": "piskevalee-cpu",
+      "date": "2026-12-02T22:46:37Z"
+    },
+    {
+      "type": "commit",
+      "repo": "rufix",
+      "branch": "dev",
+      "title": "build(appimage): add GitHub Actions AppImage workflow, versioning guide, and structured README",
+      "url": "https://github.com/LarpEnterprises/rufix/commit/88da8f173f148bc9f804471bb462eab7e80dcb98",
+      "author": "piskevalee-cpu",
+      "date": "2026-12-02T21:35:57Z"
+    },
+    {
+      "type": "commit",
+      "repo": "rufix",
+      "branch": "dev",
+      "title": "Add USB verification, initial test suite, and GPUI desktop app prototype",
+      "url": "https://github.com/LarpEnterprises/rufix/commit/7ffa520685d3224ca13fd1af3caf0e3f4dfb3553",
+      "author": "piskevalee-cpu",
+      "date": "2026-12-02T21:30:11Z"
+    },
+    {
+      "type": "commit",
+      "repo": "LarpEnterprises.github.io",
+      "branch": null,
+      "title": "Strip placeholder pages down to 'Under construction'",
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/commit/db533bc80a95bef1293fae9b1baeedd79386871c",
+      "author": "20plays",
+      "date": "2026-12-02T20:46:35Z"
+    },
+    {
+      "type": "commit",
+      "repo": "LarpEnterprises.github.io",
+      "branch": null,
+      "title": "Add placeholder site for the hub and Rufix pages",
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/commit/dfd2e71e6182eed29601b2cd055bbf64e030e260",
+      "author": "20plays",
+      "date": "2026-12-02T20:44:36Z"
+    },
+    {
+      "type": "commit",
+      "repo": "LarpEnterprises.github.io",
+      "branch": null,
+      "title": "Host all project sites in this repo under projects/",
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/commit/72bfd51271bb7e43669219d6b59694a0dfe791b7",
+      "author": "20plays",
+      "date": "2026-12-02T20:42:36Z"
+    },
+    {
+      "type": "commit",
+      "repo": "LarpEnterprises.github.io",
+      "branch": null,
+      "title": "Plan per-project websites with the org site as hub",
+      "url": "https://github.com/LarpEnterprises/LarpEnterprises.github.io/commit/a1e41ec7728e55f814bd16b89fb92e0c03e0c172",
+      "author": "20plays",
+      "date": "2026-12-02T20:39:47Z"
+    },
+    {
+      "type": "commit",
+      "repo": "rufix",
+      "branch": "dev",
+      "title": "Add Rufus architecture analysis and initial Linux Rufix prototype",
+      "url": "https://github.com/LarpEnterprises/rufix/commit/e5b797ada827e46c29bdc338d16c04aa581fd523",
+      "author": "piskevalee-cpu",
+      "date": "2026-12-02T20:33:49Z"
+    },
+    {
+      "type": "commit",
+      "repo": "rufix",
+      "branch": null,
+      "title": "Write project README: goals, scope, architecture, roadmap",
+      "url": "https://github.com/LarpEnterprises/rufix/commit/97aa9645f475e43a2d11c6d262fb6645fa936c7b",
+      "author": "20plays",
+      "date": "2026-12-02T20:05:08Z"
+    }
+  ]
 }

@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("devlog");
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+const date = post.data.date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+---
+<Base title={post.data.title}>
+  <article class="mx-auto max-w-2xl px-5 py-16 sm:px-8 sm:py-24">
+    <a href="/#activity" class="mb-10 inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition-colors hover:text-fg">
+      <Icon name="arrow-left" size={14} /> Recent activity
+    </a>
+    <h1 class="font-display text-5xl leading-none tracking-tight text-balance sm:text-6xl">{post.data.title}</h1>
+    <p class="mt-6 flex items-center gap-2.5 text-sm text-muted">
+      <img src={`https://github.com/${post.data.author}.png?size=48`} alt="" width="24" height="24" class="size-6 rounded-full bg-raised-2" />
+      <span>{post.data.author} · {date}{post.data.project && ` · ${post.data.project}`}</span>
+    </p>
+    <div class="prose mt-12"><Content /></div>
+  </article>
+</Base>
