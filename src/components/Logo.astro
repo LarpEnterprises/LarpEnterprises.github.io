@@ -1,0 +1,12 @@
+---
+// The mark: an "L" picked out of a 4×4 dot grid, the same dots as the homepage wordmark.
+interface Props { size?: number; class?: string }
+const { size = 20, class: cls } = Astro.props;
+const on = (x: number, y: number) => x === 0 || (y === 3 && x <= 2);
+const grid = [0, 1, 2, 3].flatMap((y) => [0, 1, 2, 3].map((x) => ({ x, y, on: on(x, y) })));
+---
+<svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" class:list={["shrink-0", cls]}>
+  {grid.map((d) => (
+    <circle cx={3 + d.x * 6} cy={3 + d.y * 6} r="2.25" fill={d.on ? "var(--accent)" : "currentColor"} opacity={d.on ? 1 : 0.2} />
+  ))}
+</svg>

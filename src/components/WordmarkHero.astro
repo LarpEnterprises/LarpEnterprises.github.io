@@ -1,6 +1,7 @@
 ---
 // Fullscreen hero: "Larp Enterprises" drawn as a field of dots that scatter
-// away from the cursor (or finger) and drift back into place.
+// away from the cursor (or finger) and drift back into place, over slowly
+// drifting topographic contour lines that rise into a hill around the cursor.
 import Icon from "./Icon.astro";
 ---
 <section class="relative flex min-h-[calc(100svh-61px)] flex-col overflow-hidden">
@@ -25,6 +26,8 @@ import Icon from "./Icon.astro";
   let w = 0, h = 0, dpr = 1, gap = 4, size = 2;
   let fg = "#fff", accent = "#f27a43";
   const mouse = { x: -9999, y: -9999, active: false };
+  // The background follows the cursor a little behind it, and fades out when it leaves.
+  const soft = { x: -9999, y: -9999, strength: 0 };
   const RADIUS = () => Math.max(70, w * 0.07);
 
   function readColors() {
@@ -73,8 +76,81 @@ import Icon from "./Icon.astro";
     dots = next;
   }
 
-  function frame() {
+  // A smooth, slowly moving height field: a few crossing sine waves.
+  function field(x: number, y: number, t: number) {
+    return (
+      Math.sin(x * 0.0042 + t * 0.00021) +
+      Math.sin(y * 0.0057 - t * 0.00017) +
+      Math.sin((x + y) * 0.0031 + t * 0.00026) +
+      Math.sin(Math.hypot(x - w * 0.5, y - h * 0.45) * 0.006 - t * 0.0003)
+    ) / 4; // roughly -1..1
+  }
+
+  const bump = (x: number, y: number) => {
+    if (soft.strength < 0.01) return 0;
+    const dx = x - soft.x, dy = y - soft.y, r = Math.max(160, w * 0.14);
+    return soft.strength * Math.exp(-(dx * dx + dy * dy) / (r * r));
+  };
+
+  // Marching squares over the height field, a handful of levels.
+  function drawContours(t: number) {
+    const cell = 14;
+    const cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
+    const vals = new Float32Array(cols * rows);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const x = i * cell, y = j * cell;
+        vals[j * cols + i] = field(x, y, t) + bump(x, y) * 1.1;
+      }
+    }
+    ctx.strokeStyle = fg;
+    ctx.lineWidth = 1;
+    const levels = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6, 0.8, 1.0];
+    for (const lv of levels) {
+      ctx.globalAlpha = lv === 0 ? 0.22 : 0.11;
+      ctx.beginPath();
+      for (let j = 0; j < rows - 1; j++) {
+        for (let i = 0; i < cols - 1; i++) {
+          const a = vals[j * cols + i], b = vals[j * cols + i + 1];
+          const c = vals[(j + 1) * cols + i + 1], d = vals[(j + 1) * cols + i];
+          const idx = (a > lv ? 8 : 0) | (b > lv ? 4 : 0) | (c > lv ? 2 : 0) | (d > lv ? 1 : 0);
+          if (idx === 0 || idx === 15) continue;
+          const x = i * cell, y = j * cell;
+          const lerp = (p: number, q: number) => (lv - p) / (q - p || 1e-6);
+          const top: [number, number] = [x + cell * lerp(a, b), y];
+          const right: [number, number] = [x + cell, y + cell * lerp(b, c)];
+          const bottom: [number, number] = [x + cell * lerp(d, c), y + cell];
+          const left: [number, number] = [x, y + cell * lerp(a, d)];
+          const seg = (p: [number, number], q: [number, number]) => { ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); };
+          switch (idx) {
+            case 1: case 14: seg(left, bottom); break;
+            case 2: case 13: seg(bottom, right); break;
+            case 3: case 12: seg(left, right); break;
+            case 4: case 11: seg(top, right); break;
+            case 5: seg(left, top); seg(bottom, right); break;
+            case 6: case 9: seg(top, bottom); break;
+            case 7: case 8: seg(left, top); break;
+            case 10: seg(left, bottom); seg(top, right); break;
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(t: number) {
+    // Ease the background's cursor position and strength.
+    if (mouse.active) {
+      if (soft.strength < 0.01) { soft.x = mouse.x; soft.y = mouse.y; }
+      soft.x += (mouse.x - soft.x) * 0.08;
+      soft.y += (mouse.y - soft.y) * 0.08;
+    }
+    soft.strength += ((mouse.active ? 1 : 0) - soft.strength) * 0.05;
+
     ctx.clearRect(0, 0, w, h);
+    drawContours(t);
+
     const r = RADIUS(), r2 = r * r;
     ctx.fillStyle = fg;
     const hot: Dot[] = [];
@@ -95,7 +171,7 @@ import Icon from "./Icon.astro";
       if (away > 6) hot.push(d);
       else ctx.fillRect(d.x, d.y, size, size);
     }
-    // Displaced dots glow in the accent while they're out of place.
+    // Displaced dots turn the accent colour while they're out of place.
     ctx.fillStyle = accent;
     for (const d of hot) ctx.fillRect(d.x, d.y, size, size);
     requestAnimationFrame(frame);
@@ -103,6 +179,7 @@ import Icon from "./Icon.astro";
 
   function drawStatic() {
     ctx.clearRect(0, 0, w, h);
+    drawContours(0);
     ctx.fillStyle = fg;
     for (const d of dots) ctx.fillRect(d.hx, d.hy, size, size);
   }
