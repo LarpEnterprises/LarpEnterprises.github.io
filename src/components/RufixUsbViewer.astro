@@ -1,0 +1,674 @@
+---
+import { Image } from "astro:assets";
+import doodle from "../assets/rufix-doodle.png";
+import logo from "../assets/rufix-logo.png";
+---
+
+<div
+  class="rufix-usb relative aspect-[4/5] w-full max-w-[27rem] select-none"
+  data-rufix-usb
+  data-doodle-src={doodle.src}
+>
+  <div
+    class="rufix-usb-stage absolute inset-0"
+    data-usb-stage
+    role="img"
+    aria-label="Interactive 3D Rufix USB flash drive with an ASCII-art Tux doodle on the front"
+  ></div>
+
+  <div
+    class="pointer-events-none absolute inset-0 flex items-center justify-center"
+    data-usb-fallback
+    hidden
+  >
+    <Image
+      src={logo}
+      width={480}
+      widths={[320, 480, 720, 960]}
+      sizes="(min-width: 1024px) 480px, 80vw"
+      alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
+      loading="eager"
+      class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
+    />
+  </div>
+
+  <noscript>
+    <div class="flex h-full items-center justify-center">
+      <Image
+        src={logo}
+        width={480}
+        widths={[320, 480, 720, 960]}
+        sizes="(min-width: 1024px) 480px, 80vw"
+        alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
+        loading="eager"
+        class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
+      />
+    </div>
+  </noscript>
+
+  <div class="rufix-usb-controls absolute top-2 right-2 z-10 flex gap-2" data-usb-controls hidden>
+    <button
+      type="button"
+      class="rufix-usb-btn grid size-9 place-items-center rounded-full border border-line bg-raised/85 text-muted shadow-sm backdrop-blur-md transition-colors hover:bg-raised-2 hover:text-fg active:scale-95"
+      data-usb-autorotate
+      aria-label="Pause auto-rotation"
+      aria-pressed="true"
+      title="Pause auto-rotation"
+    >
+      <svg class="icon-pause size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 5.5v13M15 5.5v13" />
+      </svg>
+      <svg class="icon-play size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M8.5 5.8v12.4L19 12 8.5 5.8Z" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="rufix-usb-btn grid size-9 place-items-center rounded-full border border-line bg-raised/85 text-muted shadow-sm backdrop-blur-md transition-colors hover:bg-raised-2 hover:text-fg active:scale-95"
+      data-usb-reset
+      aria-label="Reset view"
+      title="Reset view"
+    >
+      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3.6 12a8.4 8.4 0 1 0 2.5-6" />
+        <path d="M3.4 4.2v5.2h5.2" />
+      </svg>
+    </button>
+  </div>
+
+  <div
+    class="rufix-usb-hint pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-raised/80 px-3 py-1 text-[11px] tracking-wide text-muted backdrop-blur-md"
+    data-usb-hint
+    aria-hidden="true"
+    hidden
+  >
+    Drag to orbit
+  </div>
+</div>
+
+<style>
+  .rufix-usb-stage :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: grab;
+    transition: opacity 500ms var(--ease-out);
+  }
+  .rufix-usb-stage :global(canvas:active) {
+    cursor: grabbing;
+  }
+  .rufix-usb.is-ready .rufix-usb-stage :global(canvas) {
+    opacity: 1;
+  }
+  .rufix-usb-btn .icon-play {
+    display: none;
+  }
+  .rufix-usb-btn.is-paused .icon-pause {
+    display: none;
+  }
+  .rufix-usb-btn.is-paused .icon-play {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rufix-usb-stage :global(canvas) {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import * as THREE from "three";
+  import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+  import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+  import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+
+  const HOME_POSITION = new THREE.Vector3(5.4, 5.2, 8.4);
+  const HOME_TARGET = new THREE.Vector3(0, 0.645, 0);
+
+  function easeInOutCubic(t: number) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function makeBrandTexture(maxAnisotropy: number) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "rgba(58, 53, 46, 0.88)";
+      ctx.font =
+        '600 60px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      if ("letterSpacing" in ctx) {
+        (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "6px";
+      }
+      ctx.fillText("Larp Enterprises, 2026", canvas.width / 2, canvas.height / 2 + 2);
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(8, maxAnisotropy);
+    texture.center.set(0.5, 0.5);
+    texture.rotation = Math.PI;
+    return texture;
+  }
+
+  function initUsbViewer(root: HTMLElement) {
+    const stage = root.querySelector<HTMLElement>("[data-usb-stage]");
+    const fallback = root.querySelector<HTMLElement>("[data-usb-fallback]");
+    const controlsWrap = root.querySelector<HTMLElement>("[data-usb-controls]");
+    const hint = root.querySelector<HTMLElement>("[data-usb-hint]");
+    const autoButton = root.querySelector<HTMLButtonElement>("[data-usb-autorotate]");
+    const resetButton = root.querySelector<HTMLButtonElement>("[data-usb-reset]");
+    const doodleSrc = root.dataset.doodleSrc;
+    if (!stage || !autoButton || !resetButton || !doodleSrc) return;
+
+    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const darkSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const reduceMotion = reduceMotionQuery.matches;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      fallback?.removeAttribute("hidden");
+      return;
+    }
+
+    const initialWidth = stage.clientWidth || 432;
+    const initialHeight = stage.clientHeight || 540;
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(initialWidth, initialHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.04;
+    stage.appendChild(renderer.domElement);
+
+    // Let normal wheel scrolling move the page; only pinch (ctrlKey/metaKey) zooms.
+    renderer.domElement.addEventListener(
+      "wheel",
+      (e) => {
+        if (!e.ctrlKey && !e.metaKey) {
+          e.stopImmediatePropagation();
+        }
+      },
+      { capture: true, passive: true }
+    );
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(
+      30,
+      initialWidth / initialHeight,
+      0.1,
+      100
+    );
+    camera.position.copy(HOME_POSITION);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environment = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
+    scene.environment = environment;
+    scene.environmentIntensity = 0.8;
+    pmrem.dispose();
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(HOME_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.enablePan = false;
+    controls.minDistance = 8.2;
+    controls.maxDistance = 17;
+    controls.minPolarAngle = 0.16;
+    controls.maxPolarAngle = Math.PI - 0.16;
+    controls.rotateSpeed = 0.82;
+    controls.zoomSpeed = 0.75;
+    controls.autoRotate = !reduceMotion;
+    controls.autoRotateSpeed = 0.6;
+
+    /* Lights ------------------------------------------------------------ */
+
+    scene.add(new THREE.HemisphereLight(0xfffcf6, 0xd2cabd, 0.55));
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.7);
+    keyLight.position.set(4.6, 11, 5.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -6.5;
+    keyLight.shadow.camera.right = 6.5;
+    keyLight.shadow.camera.top = 9;
+    keyLight.shadow.camera.bottom = -7;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 32;
+    keyLight.shadow.bias = -0.00025;
+    keyLight.shadow.normalBias = 0.018;
+    keyLight.shadow.radius = 6;
+    keyLight.target.position.set(0, 0.55, 0);
+    scene.add(keyLight, keyLight.target);
+
+    const fillLight = new THREE.DirectionalLight(0xdfe9ff, 0.7);
+    fillLight.position.set(-8, 4, 5.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    rimLight.position.set(-2.5, 6.5, -7.5);
+    scene.add(rimLight);
+
+    /* Soft floor shadow ------------------------------------------------- */
+
+    const floorMaterial = new THREE.ShadowMaterial({
+      color: darkSchemeQuery.matches ? 0x000000 : 0x1a1814,
+      opacity: darkSchemeQuery.matches ? 0.32 : 0.13,
+    });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -2.02;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const syncTheme = () => {
+      const isDark = darkSchemeQuery.matches;
+      floorMaterial.color.setHex(isDark ? 0x000000 : 0x1a1814);
+      floorMaterial.opacity = isDark ? 0.32 : 0.13;
+    };
+    darkSchemeQuery.addEventListener("change", syncTheme);
+
+    /* Materials --------------------------------------------------------- */
+
+    const plastic = new THREE.MeshPhysicalMaterial({
+      color: 0xf3f1ec,
+      roughness: 0.55,
+      metalness: 0,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.7,
+      envMapIntensity: 0.8,
+    });
+
+    const metal = new THREE.MeshStandardMaterial({
+      color: 0xd9d8d5,
+      metalness: 0.92,
+      roughness: 0.33,
+      envMapIntensity: 1.15,
+    });
+
+    const seamMaterial = new THREE.MeshStandardMaterial({
+      color: 0x8d8983,
+      metalness: 0.55,
+      roughness: 0.6,
+    });
+
+    const holeMaterial = new THREE.MeshStandardMaterial({
+      color: 0x171614,
+      roughness: 0.92,
+      metalness: 0,
+    });
+
+    /* Model ------------------------------------------------------------- */
+
+    const usb = new THREE.Group();
+    usb.rotation.set(-0.012, -0.13, 0.042);
+    scene.add(usb);
+
+    const BODY_W = 2.0;
+    const BODY_H = 3.05;
+    const BODY_D = 0.86;
+    const BODY_TOP = BODY_H / 2;
+
+    const body = new THREE.Mesh(
+      new RoundedBoxGeometry(BODY_W, BODY_H, BODY_D, 10, 0.15),
+      plastic
+    );
+    body.castShadow = true;
+    body.receiveShadow = true;
+    usb.add(body);
+
+    const COLLAR_W = 1.34;
+    const COLLAR_D = 0.58;
+    const COLLAR_H = 0.12;
+    const COLLAR_BOTTOM = BODY_TOP - 0.004;
+    const COLLAR_TOP = COLLAR_BOTTOM + COLLAR_H;
+
+    const collar = new THREE.Mesh(
+      new RoundedBoxGeometry(COLLAR_W, COLLAR_H, COLLAR_D, 5, 0.045),
+      plastic
+    );
+    collar.position.y = COLLAR_BOTTOM + COLLAR_H / 2;
+    collar.castShadow = true;
+    collar.receiveShadow = true;
+    usb.add(collar);
+
+    const PLUG_W = 1.18;
+    const PLUG_D = 0.46;
+    const PLUG_H = 1.17;
+    const PLUG_BOTTOM = COLLAR_TOP - 0.004;
+    const PLUG_Y = PLUG_BOTTOM + PLUG_H / 2;
+
+    const FRONT_T = 0.06;
+    const TOP_T = 0.1;
+    const HOLE = 0.16;
+    const HOLE_X = 0.23;
+    const SLOT_W = 0.94;
+    const SLOT_D = 0.26;
+
+    const plug = new THREE.Group();
+    plug.position.y = PLUG_Y;
+    usb.add(plug);
+
+    const core = new THREE.Mesh(
+      new THREE.BoxGeometry(PLUG_W, PLUG_H - TOP_T, PLUG_D - FRONT_T),
+      metal
+    );
+    core.position.set(0, -TOP_T / 2, -FRONT_T / 2);
+    core.castShadow = true;
+    core.receiveShadow = true;
+    plug.add(core);
+
+    const holeY = PLUG_H / 2 - 0.28;
+    const frontShape = new THREE.Shape();
+    frontShape.moveTo(-PLUG_W / 2, -PLUG_H / 2);
+    frontShape.lineTo(PLUG_W / 2, -PLUG_H / 2);
+    frontShape.lineTo(PLUG_W / 2, PLUG_H / 2);
+    frontShape.lineTo(-PLUG_W / 2, PLUG_H / 2);
+    frontShape.lineTo(-PLUG_W / 2, -PLUG_H / 2);
+
+    for (const x of [-HOLE_X, HOLE_X]) {
+      const hole = new THREE.Path();
+      hole.moveTo(x - HOLE / 2, holeY - HOLE / 2);
+      hole.lineTo(x - HOLE / 2, holeY + HOLE / 2);
+      hole.lineTo(x + HOLE / 2, holeY + HOLE / 2);
+      hole.lineTo(x + HOLE / 2, holeY - HOLE / 2);
+      hole.lineTo(x - HOLE / 2, holeY - HOLE / 2);
+      frontShape.holes.push(hole);
+    }
+
+    const frontPlate = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(frontShape, {
+        depth: FRONT_T,
+        bevelEnabled: false,
+        steps: 1,
+      }),
+      metal
+    );
+    frontPlate.position.z = PLUG_D / 2 - FRONT_T;
+    frontPlate.castShadow = true;
+    frontPlate.receiveShadow = true;
+    plug.add(frontPlate);
+
+    for (const x of [-HOLE_X, HOLE_X]) {
+      const holeBack = new THREE.Mesh(
+        new THREE.PlaneGeometry(HOLE + 0.03, HOLE + 0.03),
+        holeMaterial
+      );
+      holeBack.position.set(x, holeY, PLUG_D / 2 - FRONT_T + 0.001);
+      plug.add(holeBack);
+    }
+
+    const capY = PLUG_H / 2 - TOP_T / 2;
+    const capSideW = (PLUG_W - SLOT_W) / 2;
+    const slotFrontZ = PLUG_D / 2 - FRONT_T;
+    const slotFillD = slotFrontZ - SLOT_D / 2;
+
+    for (const [w, d, x, z] of [
+      [capSideW, PLUG_D - FRONT_T, -(SLOT_W / 2 + capSideW / 2), -FRONT_T / 2],
+      [capSideW, PLUG_D - FRONT_T, SLOT_W / 2 + capSideW / 2, -FRONT_T / 2],
+      [SLOT_W, PLUG_D / 2 - SLOT_D / 2, 0, -SLOT_D / 2 - (PLUG_D / 2 - SLOT_D / 2) / 2],
+      [SLOT_W, slotFillD, 0, (slotFrontZ + SLOT_D / 2) / 2],
+    ]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(w, TOP_T, d), metal);
+      strip.position.set(x, capY, z);
+      strip.castShadow = true;
+      strip.receiveShadow = true;
+      plug.add(strip);
+    }
+
+    const slotFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(SLOT_W + 0.04, SLOT_D + 0.04),
+      holeMaterial
+    );
+    slotFloor.rotation.x = -Math.PI / 2;
+    slotFloor.position.set(0, PLUG_H / 2 - TOP_T + 0.0015, 0);
+    plug.add(slotFloor);
+
+    const carrierMaterial = new THREE.MeshStandardMaterial({
+      color: 0xd9772b,
+      roughness: 0.5,
+      metalness: 0,
+    });
+
+    const padMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc9a04a,
+      metalness: 0.9,
+      roughness: 0.28,
+      envMapIntensity: 1.2,
+    });
+
+    const CARRIER_W = 0.9;
+    const CARRIER_D = 0.18;
+    const CARRIER_H = 0.045;
+    const carrierY = PLUG_H / 2 - TOP_T + 0.0015 + CARRIER_H / 2;
+    const carrierZ = slotFrontZ - CARRIER_D / 2;
+
+    const carrier = new THREE.Mesh(
+      new THREE.BoxGeometry(CARRIER_W, CARRIER_H, CARRIER_D),
+      carrierMaterial
+    );
+    carrier.position.set(0, carrierY, carrierZ);
+    carrier.castShadow = true;
+    carrier.receiveShadow = true;
+    plug.add(carrier);
+
+    for (const x of [-0.28, -0.093, 0.093, 0.28]) {
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.09, 0.1),
+        padMaterial
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(x, carrierY + CARRIER_H / 2 + 0.0015, carrierZ - 0.02);
+      plug.add(pad);
+    }
+
+    const seam = new THREE.Mesh(
+      new THREE.BoxGeometry(PLUG_W + 0.012, 0.014, PLUG_D + 0.012),
+      seamMaterial
+    );
+    seam.position.y = COLLAR_TOP + 0.001;
+    usb.add(seam);
+
+    /* Hand-drawn Tux face ----------------------------------------------- */
+
+    const inkMaterial = new THREE.MeshStandardMaterial({
+      map: null,
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.72,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    });
+
+    const inkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.9), inkMaterial);
+    inkPlane.position.set(0, 0, 0.4325);
+    inkPlane.renderOrder = 2;
+    usb.add(inkPlane);
+
+    /* Underside maker's mark -------------------------------------------- */
+
+    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+    const brandMaterial = new THREE.MeshStandardMaterial({
+      map: makeBrandTexture(maxAnisotropy),
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.7,
+      metalness: 0,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    });
+
+    const brandPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.55, 0.3875),
+      brandMaterial
+    );
+    brandPlane.rotation.x = Math.PI / 2;
+    brandPlane.position.set(0, -BODY_TOP - 0.0015, 0);
+    brandPlane.renderOrder = 2;
+    usb.add(brandPlane);
+
+    /* UI behaviour ------------------------------------------------------ */
+
+    let autoEnabled = !reduceMotion;
+    let resumeTimer = 0;
+    let resetTween: {
+      fromPosition: THREE.Vector3;
+      fromTarget: THREE.Vector3;
+      startedAt: number;
+      duration: number;
+    } | null = null;
+
+    function applyAutoState() {
+      controls.autoRotate = autoEnabled;
+      autoButton!.classList.toggle("is-paused", !autoEnabled);
+      autoButton!.setAttribute("aria-pressed", String(autoEnabled));
+      const label = autoEnabled ? "Pause auto-rotation" : "Start auto-rotation";
+      autoButton!.setAttribute("aria-label", label);
+      autoButton!.title = label;
+    }
+
+    autoButton.addEventListener("click", () => {
+      autoEnabled = !autoEnabled;
+      window.clearTimeout(resumeTimer);
+      applyAutoState();
+    });
+
+    function scheduleAutoResume() {
+      window.clearTimeout(resumeTimer);
+      if (!autoEnabled) return;
+      resumeTimer = window.setTimeout(() => {
+        controls.autoRotate = true;
+      }, 2600);
+    }
+
+    controls.addEventListener("start", () => {
+      window.clearTimeout(resumeTimer);
+      resetTween = null;
+      controls.autoRotate = false;
+    });
+
+    controls.addEventListener("end", scheduleAutoResume);
+
+    resetButton.addEventListener("click", () => {
+      window.clearTimeout(resumeTimer);
+      resetTween = {
+        fromPosition: camera.position.clone(),
+        fromTarget: controls.target.clone(),
+        startedAt: performance.now(),
+        duration: 680,
+      };
+      controls.autoRotate = false;
+    });
+
+    applyAutoState();
+
+    /* Resize ------------------------------------------------------------ */
+
+    function updateSize() {
+      const width = stage!.clientWidth;
+      const height = stage!.clientHeight;
+      if (!width || !height) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(width, height);
+    }
+
+    const resizeObserver = new ResizeObserver(updateSize);
+    resizeObserver.observe(stage);
+
+    /* Render loop ------------------------------------------------------- */
+
+    let isVisible = true;
+    let isLoopRunning = false;
+
+    function tick() {
+      const time = performance.now();
+
+      if (resetTween) {
+        const progress = Math.min(
+          1,
+          (time - resetTween.startedAt) / resetTween.duration
+        );
+        const eased = easeInOutCubic(progress);
+
+        camera.position.lerpVectors(
+          resetTween.fromPosition,
+          HOME_POSITION,
+          eased
+        );
+        controls.target.lerpVectors(resetTween.fromTarget, HOME_TARGET, eased);
+
+        if (progress >= 1) {
+          resetTween = null;
+          if (autoEnabled) controls.autoRotate = true;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    function syncLoop() {
+      const shouldRun = !document.hidden && isVisible;
+      if (shouldRun && !isLoopRunning) {
+        renderer.setAnimationLoop(tick);
+        isLoopRunning = true;
+      } else if (!shouldRun && isLoopRunning) {
+        renderer.setAnimationLoop(null);
+        isLoopRunning = false;
+      }
+    }
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        isVisible = entries[0]?.isIntersecting ?? true;
+        syncLoop();
+      },
+      { threshold: 0.01 }
+    );
+    intersectionObserver.observe(root);
+    document.addEventListener("visibilitychange", syncLoop);
+    syncLoop();
+
+    /* Load doodle texture ----------------------------------------------- */
+
+    new THREE.TextureLoader()
+      .loadAsync(doodleSrc)
+      .then((texture) => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(8, maxAnisotropy);
+        inkMaterial.map = texture;
+        inkMaterial.needsUpdate = true;
+      })
+      .catch((error) => {
+        console.error("Could not load the Rufix USB doodle texture.", error);
+      })
+      .finally(() => {
+        requestAnimationFrame(() => {
+          root.classList.add("is-ready");
+          controlsWrap?.removeAttribute("hidden");
+          hint?.removeAttribute("hidden");
+        });
+      });
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-rufix-usb]").forEach(initUsbViewer);
+</script>

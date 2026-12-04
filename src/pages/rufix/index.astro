@@ -1,9 +1,8 @@
 ---
-import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
 import InstallCommand from "../../components/InstallCommand.astro";
-import logo from "../../assets/rufix-logo.png";
+import RufixUsbViewer from "../../components/RufixUsbViewer.astro";
 const steps = [
   { t: "Image", d: "Pick an ISO or disk image, or download Windows 11 or 10 straight from Microsoft inside the app. Rufix checks the hashes against the official Microsoft ISOs." },
   { t: "Drive and format", d: "Pick the USB stick and set the same options Rufus has: boot selection, partition scheme, target system, file system, cluster size and label." },
@@ -38,15 +37,7 @@ const steps = [
       <p class="rise mt-3 text-sm text-faint" style="--i:4">Linux x86_64. Prefer not to pipe a script into your shell? Download the AppImage instead.</p>
     </div>
     <div class="rise flex justify-center" style="--i:5">
-      <Image
-        src={logo}
-        width={480}
-        widths={[320, 480, 720, 960]}
-        sizes="(min-width: 1024px) 480px, 80vw"
-        alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
-        loading="eager"
-        class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
-      />
+      <RufixUsbViewer />
     </div>
   </section>
 
