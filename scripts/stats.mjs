@@ -27,7 +27,8 @@ const GENERATED = [
   /^src\/data\/stats\.json$/,
 ];
 const isGenerated = (file) => GENERATED.some((re) => re.test(file));
-const ACTIVITY_LIMIT = 15;
+const ACTIVITY_LIMIT = 4;
+const COMMIT_SCAN_LIMIT = 15;
 const MONTH = 30 * 24 * 60 * 60 * 1000;
 
 const ghAll = (path) => {
@@ -43,12 +44,13 @@ const ghMaybe = (path) => {
   try { return gh(path); } catch { return null; }
 };
 
-// A branch whose pull request has been merged already has its work on the default
-// branch. With squash or rebase merges that work has new commit IDs there, so the
-// branch's original commits would be counted twice. Skip those branches.
-function wasMerged(repo, branch) {
+// A branch whose pull request has been merged at its current head already has its work on
+// the default branch. With squash or rebase merges that work has new commit IDs there, so
+// the branch's original commits would be counted twice. Skip those branches unless new
+// commits have landed on top since the merge.
+function wasMerged(repo, branch, branchSha) {
   const prs = ghMaybe(`repos/${ORG}/${repo}/pulls?state=closed&head=${ORG}:${encodeURIComponent(branch)}&per_page=100`) ?? [];
-  return prs.some((p) => p.merged_at);
+  return prs.some((p) => p.merged_at && p.head?.sha === branchSha);
 }
 
 // Every commit on the default branch and on unmerged branches, once each. The default
@@ -56,8 +58,8 @@ function wasMerged(repo, branch) {
 function repoCommits(r) {
   const seen = new Map();
   const branches = ghAll(`repos/${ORG}/${r.name}/branches?per_page=100`)
-    .map((b) => b.name)
-    .filter((b) => b === r.default_branch || !wasMerged(r.name, b));
+    .filter((b) => b.name === r.default_branch || !wasMerged(r.name, b.name, b.commit.sha))
+    .map((b) => b.name);
   branches.sort((a, b) => (a === r.default_branch ? -1 : b === r.default_branch ? 1 : 0));
   for (const branch of branches) {
     for (const c of ghAll(`repos/${ORG}/${r.name}/commits?sha=${encodeURIComponent(branch)}&per_page=100`)) {
@@ -85,15 +87,15 @@ function repoActivity(repo, commits) {
     items.push({ type: "issue", repo, title: i.title, number: i.number, url: i.html_url, author: i.user?.login ?? null, date: i.created_at });
   }
 
-  // The newest commits on any branch. Merge commits and commits that belong to a pull
-  // request are skipped, since the PR shows them once it's merged.
+  // The newest commits on any branch. Merge commits and commits that belong to a merged
+  // pull request are skipped, since the PR shows them once it's merged.
   const recent = commits
     .filter((c) => c.parents.length === 1)
     .sort((a, b) => b.commit.author.date.localeCompare(a.commit.author.date))
-    .slice(0, ACTIVITY_LIMIT);
+    .slice(0, COMMIT_SCAN_LIMIT);
   for (const c of recent) {
     const prs = ghMaybe(`repos/${ORG}/${repo}/commits/${c.sha}/pulls`);
-    if (prs?.length) continue;
+    if (prs?.some((p) => p.merged_at)) continue;
     items.push({ type: "commit", repo, branch: c.branch, title: c.commit.message.split("\n")[0], url: c.html_url, author: c.author?.login ?? null, date: c.commit.author.date });
   }
 
@@ -106,7 +108,7 @@ const members = Object.fromEntries(
   team.map(({ login }) => [login.toLowerCase(), { login, ...blank(), repos: [], month: blank() }])
 );
 
-const allRepos = gh(`orgs/${ORG}/repos?type=public&per_page=100`).filter((r) => !r.fork);
+const allRepos = ghAll(`orgs/${ORG}/repos?type=public&per_page=100`).filter((r) => !r.fork);
 const projectRepos = allRepos.filter((r) => r.name !== ".github" && r.name !== `${ORG}.github.io`);
 const repoMeta = {};
 const since = Date.now() - MONTH;
@@ -144,7 +146,6 @@ for (const r of allRepos) {
 }
 
 const activity = allRepos
-  .filter((r) => r.name !== ".github")
   .flatMap((r) => repoActivity(r.name, commitsByRepo[r.name]))
   .sort((a, b) => b.date.localeCompare(a.date))
   .slice(0, ACTIVITY_LIMIT);

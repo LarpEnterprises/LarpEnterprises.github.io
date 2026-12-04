@@ -11,10 +11,13 @@ type Counts = { commits: number; additions: number; deletions: number };
 type Member = Counts & { login: string; repos: string[]; month: Counts };
 const members = stats.members as Member[];
 
+const PODIUM_LIMIT = 4;
+
 const board = (pick: (m: Member) => Counts) =>
   members
     .map((m) => ({ m, c: pick(m) }))
-    .sort((a, b) => b.c.commits - a.c.commits || (b.c.additions + b.c.deletions) - (a.c.additions + a.c.deletions) || a.m.login.localeCompare(b.m.login));
+    .sort((a, b) => b.c.commits - a.c.commits || (b.c.additions + b.c.deletions) - (a.c.additions + a.c.deletions) || a.m.login.localeCompare(b.m.login))
+    .slice(0, PODIUM_LIMIT);
 
 const boards = [
   { id: "all", label: "All time", rows: board((m) => m), empty: "No commits yet" },
