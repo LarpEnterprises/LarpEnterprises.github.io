@@ -1,23 +1,25 @@
 ---
+import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
 import InstallCommand from "../../components/InstallCommand.astro";
-import RufixPreview from "../../components/RufixPreview.astro";
+import logo from "../../assets/rufix-logo.png";
 const steps = [
-  { t: "Source", d: "Pick a Windows ISO, or download one inside the app. Rufix reads the version, editions and architecture." },
-  { t: "Drive", d: "Pick the USB stick. Rufix fills in sensible defaults, like GPT and UEFI for Windows 11, and you can still change them." },
-  { t: "Make it yours", d: "Pick a preset or answer a few questions. Rufix writes the answer file onto the USB for you." },
+  { t: "Image", d: "Pick an ISO or disk image, or download Windows 11 or 10 straight from Microsoft inside the app. Rufix checks the hashes against the official Microsoft ISOs." },
+  { t: "Drive and format", d: "Pick the USB stick and set the same options Rufus has: boot selection, partition scheme, target system, file system, cluster size and label." },
+  { t: "Windows setup", d: "Installing Windows? Tick any of the 12 Windows setup options, like skipping the TPM check or making a local account. Rufix writes the answer file for you." },
+  { t: "Write", d: "Review the plan, confirm, and Rufix writes and checks the drive." },
 ];
 ---
-<Base title="Rufix" description="Make a bootable Windows USB that installs itself exactly the way you want, without writing any XML." hideNav>
+<Base title="Rufix" description="A bootable USB maker for Linux with every Rufus option, plus built-in unattended Windows setup." hideNav>
   <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-    <div>
+    <div class="min-w-0">
       <a href="/#projects" class="rise mb-10 inline-flex items-center gap-1.5 rounded-md text-sm text-muted transition-colors hover:text-fg" style="--i:0">
         <Icon name="arrow-left" size={14} /> All projects
       </a>
       <h1 class="rise font-display text-[clamp(4rem,11vw,6rem)] leading-[0.9] tracking-[-0.03em]" style="--i:1">Rufix</h1>
       <p class="rise mt-6 max-w-[34rem] text-xl leading-relaxed text-muted" style="--i:2">
-        Make a bootable Windows USB that installs itself exactly the way you want, without writing any XML.
+        A bootable USB maker for Linux with every option Rufus has, plus unattended Windows setup built in. No XML.
       </p>
       <div class="rise mt-8 max-w-[34rem]" style="--i:3">
         <InstallCommand />
@@ -26,24 +28,35 @@ const steps = [
         </p>
       </div>
       <div class="rise mt-6 flex flex-wrap items-center gap-3" style="--i:4">
-        <a href="https://github.com/LarpEnterprises/rufix" class="inline-flex items-center gap-2 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85">
+        <a href="https://github.com/LarpEnterprises/rufix/releases/latest" class="inline-flex items-center gap-2 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg transition-opacity hover:opacity-85">
+          <Icon name="download" size={14} /> Download AppImage
+        </a>
+        <a href="https://github.com/LarpEnterprises/rufix" class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-medium transition-colors hover:bg-raised">
           View on GitHub <Icon name="arrow-up-right" size={14} />
         </a>
-        <a href="https://github.com/LarpEnterprises/rufix#readme" class="inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:text-fg">
-          Read the design brief
-        </a>
       </div>
+      <p class="rise mt-3 text-sm text-faint" style="--i:4">Linux x86_64. Prefer not to pipe a script into your shell? Download the AppImage instead.</p>
     </div>
-    <div class="rise" style="--i:5"><RufixPreview /></div>
+    <div class="rise flex justify-center" style="--i:5">
+      <Image
+        src={logo}
+        width={480}
+        widths={[320, 480, 720, 960]}
+        sizes="(min-width: 1024px) 480px, 80vw"
+        alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
+        loading="eager"
+        class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
+      />
+    </div>
   </section>
 
   <section class="border-t border-line">
     <div class="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
       <div>
-        <h2 class="font-display text-4xl tracking-tight sm:text-5xl">Three steps, then walk away</h2>
+        <h2 class="font-display text-4xl tracking-tight sm:text-5xl">How it works</h2>
         <p class="mt-4 max-w-md text-muted">
-          Rufix aims to do everything <a class="text-fg underline decoration-line hover:decoration-current" href="https://rufus.ie">Rufus</a> does, with the{" "}
-          <a class="text-fg underline decoration-line hover:decoration-current" href="https://schneegans.de/windows/unattend-generator/">Schneegans unattend generator</a> built in and made simple.
+          Rufix matches the options in <a class="text-fg underline decoration-line hover:decoration-current" href="https://rufus.ie">Rufus</a> 4.17, on Linux.
+          It's open source under the MIT license, and you can use the desktop app or the <code class="font-mono text-[0.9em]">rufix</code> command line.
         </p>
       </div>
       <ol class="border-t border-line">
