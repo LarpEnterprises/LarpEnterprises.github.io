@@ -28,7 +28,7 @@ import logo from "../assets/rufix-logo.png";
       sizes="(min-width: 1024px) 480px, 80vw"
       alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
       loading="eager"
-      class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
+      class="h-auto w-full max-w-[24rem]"
     />
   </div>
 
@@ -41,49 +41,24 @@ import logo from "../assets/rufix-logo.png";
         sizes="(min-width: 1024px) 480px, 80vw"
         alt="Rufix logo: a white USB stick with an ASCII-art Tux printed on it"
         loading="eager"
-        class="h-auto w-full max-w-[26rem] drop-shadow-[0_24px_32px_rgb(0_0_0/0.28)]"
+        class="h-auto w-full max-w-[24rem]"
       />
     </div>
   </noscript>
 
-  <div class="rufix-usb-controls absolute top-2 right-2 z-10 flex gap-2" data-usb-controls hidden>
-    <button
-      type="button"
-      class="rufix-usb-btn grid size-9 place-items-center rounded-full border border-line bg-raised/85 text-muted shadow-sm backdrop-blur-md transition-colors hover:bg-raised-2 hover:text-fg active:scale-95"
-      data-usb-autorotate
-      aria-label="Pause auto-rotation"
-      aria-pressed="true"
-      title="Pause auto-rotation"
-    >
-      <svg class="icon-pause size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M9 5.5v13M15 5.5v13" />
-      </svg>
-      <svg class="icon-play size-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M8.5 5.8v12.4L19 12 8.5 5.8Z" />
-      </svg>
-    </button>
-    <button
-      type="button"
-      class="rufix-usb-btn grid size-9 place-items-center rounded-full border border-line bg-raised/85 text-muted shadow-sm backdrop-blur-md transition-colors hover:bg-raised-2 hover:text-fg active:scale-95"
-      data-usb-reset
-      aria-label="Reset view"
-      title="Reset view"
-    >
-      <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M3.6 12a8.4 8.4 0 1 0 2.5-6" />
-        <path d="M3.4 4.2v5.2h5.2" />
-      </svg>
-    </button>
-  </div>
-
-  <div
-    class="rufix-usb-hint pointer-events-none absolute bottom-2 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-raised/80 px-3 py-1 text-[11px] tracking-wide text-muted backdrop-blur-md"
-    data-usb-hint
-    aria-hidden="true"
-    hidden
+  <button
+    type="button"
+    class="rufix-usb-reset pointer-events-none absolute top-2 right-2 z-10 grid size-9 place-items-center rounded-full border border-line bg-raised/85 text-muted opacity-0 shadow-sm backdrop-blur-md transition-[opacity,background-color,color,transform] duration-200 hover:bg-raised-2 hover:text-fg active:scale-95"
+    data-usb-reset
+    aria-label="Reset view"
+    title="Reset view"
+    tabindex="-1"
   >
-    Drag to orbit
-  </div>
+    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3.6 12a8.4 8.4 0 1 0 2.5-6" />
+      <path d="M3.4 4.2v5.2h5.2" />
+    </svg>
+  </button>
 </div>
 
 <style>
@@ -101,17 +76,13 @@ import logo from "../assets/rufix-logo.png";
   .rufix-usb.is-ready .rufix-usb-stage :global(canvas) {
     opacity: 1;
   }
-  .rufix-usb-btn .icon-play {
-    display: none;
-  }
-  .rufix-usb-btn.is-paused .icon-pause {
-    display: none;
-  }
-  .rufix-usb-btn.is-paused .icon-play {
-    display: block;
+  .rufix-usb.is-moved .rufix-usb-reset {
+    opacity: 1;
+    pointer-events: auto;
   }
   @media (prefers-reduced-motion: reduce) {
-    .rufix-usb-stage :global(canvas) {
+    .rufix-usb-stage :global(canvas),
+    .rufix-usb-reset {
       transition: none;
     }
   }
@@ -123,7 +94,7 @@ import logo from "../assets/rufix-logo.png";
   import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
   import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-  const HOME_POSITION = new THREE.Vector3(5.4, 5.2, 8.4);
+  const HOME_POSITION = new THREE.Vector3(4.56, -2.62, 11.29);
   const HOME_TARGET = new THREE.Vector3(0, 0.645, 0);
 
   function easeInOutCubic(t: number) {
@@ -159,16 +130,9 @@ import logo from "../assets/rufix-logo.png";
   function initUsbViewer(root: HTMLElement) {
     const stage = root.querySelector<HTMLElement>("[data-usb-stage]");
     const fallback = root.querySelector<HTMLElement>("[data-usb-fallback]");
-    const controlsWrap = root.querySelector<HTMLElement>("[data-usb-controls]");
-    const hint = root.querySelector<HTMLElement>("[data-usb-hint]");
-    const autoButton = root.querySelector<HTMLButtonElement>("[data-usb-autorotate]");
     const resetButton = root.querySelector<HTMLButtonElement>("[data-usb-reset]");
     const doodleSrc = root.dataset.doodleSrc;
-    if (!stage || !autoButton || !resetButton || !doodleSrc) return;
-
-    const reduceMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const darkSchemeQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const reduceMotion = reduceMotionQuery.matches;
+    if (!stage || !resetButton || !doodleSrc) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -223,16 +187,15 @@ import logo from "../assets/rufix-logo.png";
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(HOME_TARGET);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.075;
+    controls.dampingFactor = 0.045;
     controls.enablePan = false;
     controls.minDistance = 8.2;
-    controls.maxDistance = 17;
-    controls.minPolarAngle = 0.16;
-    controls.maxPolarAngle = Math.PI - 0.16;
-    controls.rotateSpeed = 0.82;
+    controls.maxDistance = 18;
+    controls.minPolarAngle = 0;
+    controls.maxPolarAngle = Math.PI;
+    controls.rotateSpeed = 0.85;
     controls.zoomSpeed = 0.75;
-    controls.autoRotate = !reduceMotion;
-    controls.autoRotateSpeed = 0.6;
+    controls.autoRotate = false;
 
     /* Lights ------------------------------------------------------------ */
 
@@ -261,26 +224,6 @@ import logo from "../assets/rufix-logo.png";
     const rimLight = new THREE.DirectionalLight(0xffffff, 1.4);
     rimLight.position.set(-2.5, 6.5, -7.5);
     scene.add(rimLight);
-
-    /* Soft floor shadow ------------------------------------------------- */
-
-    const floorMaterial = new THREE.ShadowMaterial({
-      color: darkSchemeQuery.matches ? 0x000000 : 0x1a1814,
-      opacity: darkSchemeQuery.matches ? 0.32 : 0.13,
-    });
-
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), floorMaterial);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -2.02;
-    floor.receiveShadow = true;
-    scene.add(floor);
-
-    const syncTheme = () => {
-      const isDark = darkSchemeQuery.matches;
-      floorMaterial.color.setHex(isDark ? 0x000000 : 0x1a1814);
-      floorMaterial.opacity = isDark ? 0.32 : 0.13;
-    };
-    darkSchemeQuery.addEventListener("change", syncTheme);
 
     /* Materials --------------------------------------------------------- */
 
@@ -526,8 +469,6 @@ import logo from "../assets/rufix-logo.png";
 
     /* UI behaviour ------------------------------------------------------ */
 
-    let autoEnabled = !reduceMotion;
-    let resumeTimer = 0;
     let resetTween: {
       fromPosition: THREE.Vector3;
       fromTarget: THREE.Vector3;
@@ -535,49 +476,30 @@ import logo from "../assets/rufix-logo.png";
       duration: number;
     } | null = null;
 
-    function applyAutoState() {
-      controls.autoRotate = autoEnabled;
-      autoButton!.classList.toggle("is-paused", !autoEnabled);
-      autoButton!.setAttribute("aria-pressed", String(autoEnabled));
-      const label = autoEnabled ? "Pause auto-rotation" : "Start auto-rotation";
-      autoButton!.setAttribute("aria-label", label);
-      autoButton!.title = label;
-    }
-
-    autoButton.addEventListener("click", () => {
-      autoEnabled = !autoEnabled;
-      window.clearTimeout(resumeTimer);
-      applyAutoState();
-    });
-
-    function scheduleAutoResume() {
-      window.clearTimeout(resumeTimer);
-      if (!autoEnabled) return;
-      resumeTimer = window.setTimeout(() => {
-        controls.autoRotate = true;
-      }, 2600);
+    function syncResetButton() {
+      const moved = camera.position.distanceToSquared(HOME_POSITION) > 0.02;
+      root.classList.toggle("is-moved", moved);
+      resetButton!.tabIndex = moved ? 0 : -1;
     }
 
     controls.addEventListener("start", () => {
-      window.clearTimeout(resumeTimer);
       resetTween = null;
-      controls.autoRotate = false;
     });
 
-    controls.addEventListener("end", scheduleAutoResume);
+    controls.addEventListener("change", syncResetButton);
 
     resetButton.addEventListener("click", () => {
-      window.clearTimeout(resumeTimer);
+      // Clear any residual damping momentum before tweening back to landing pose.
+      controls.enableDamping = false;
+      controls.update();
+      controls.enableDamping = true;
       resetTween = {
         fromPosition: camera.position.clone(),
         fromTarget: controls.target.clone(),
         startedAt: performance.now(),
         duration: 680,
       };
-      controls.autoRotate = false;
     });
-
-    applyAutoState();
 
     /* Resize ------------------------------------------------------------ */
 
@@ -618,7 +540,7 @@ import logo from "../assets/rufix-logo.png";
 
         if (progress >= 1) {
           resetTween = null;
-          if (autoEnabled) controls.autoRotate = true;
+          syncResetButton();
         }
       }
 
@@ -664,8 +586,6 @@ import logo from "../assets/rufix-logo.png";
       .finally(() => {
         requestAnimationFrame(() => {
           root.classList.add("is-ready");
-          controlsWrap?.removeAttribute("hidden");
-          hint?.removeAttribute("hidden");
         });
       });
   }
